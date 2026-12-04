@@ -406,45 +406,80 @@
   body { -webkit-font-smoothing: antialiased; }
   .section, .visite-cible, #equipe { scroll-margin-top: 88px; }
 
-  /* Barre de navigation */
-  .entete { position: sticky; top: 0; z-index: 40; display: block; padding: 0; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(160%) blur(12px); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid transparent; transition: box-shadow .25s, border-color .25s; }
-  .entete.defile { box-shadow: 0 6px 20px rgba(30, 42, 90, .08); border-bottom-color: var(--bord); }
-  .entete-int { max-width: 1120px; margin: 0 auto; padding: 8px 16px; min-height: 64px; display: flex; align-items: center; gap: 16px; }
+  /* Barre de navigation fixe : 56 px sur téléphone, 64 px sur ordinateur */
+  body { padding-top: 56px; }
+  .entete { position: fixed; top: 0; left: 0; right: 0; z-index: 40; display: block; padding: 0; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: saturate(160%) blur(12px); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid var(--bord); transition: background .2s, box-shadow .2s, border-color .2s; }
+  .entete.defile { box-shadow: 0 6px 20px rgba(30, 42, 90, .08); }
+  body[data-ecran=ecranAccueil] .entete:not(.defile) { background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; }
+  .entete-int { max-width: 1120px; margin: 0 auto; padding: 0 16px; height: 55px; display: flex; align-items: center; }
+  .entete .marque { min-width: 44px; justify-content: center; }
   .entete .logo { width: 34px; height: 34px; }
-  .nav-liens { display: none; gap: 4px; margin: 0 auto; }
-  .nav-lien { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--encre); font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; cursor: pointer; transition: background .18s, color .18s; }
-  .nav-lien:hover { background: var(--vert-clair); color: var(--vert-fonce); }
-  .actions-entete { margin-left: auto; align-items: center; }
+  .barre-site, .nav-labo { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; height: 100%; }
+  body[data-type=labo] .barre-site, body:not([data-type=labo]) .nav-labo { display: none; }
   .btn-entete { border-color: transparent; background: transparent; padding: 0; width: 44px; }
   .btn-entete:hover { background: var(--vert-clair); }
-  .btn-nav { min-height: 44px; padding: 8px 18px; font-size: 15px; }
-  #btnAide, #btnVoix, #btnCommencer { display: none; }
-  .nav-labo { display: none; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-  .btn-retour { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 12px; border: 1px solid var(--bord); border-radius: 12px; background: #fff; color: var(--encre); font-weight: 600; font-size: 15px; flex: none; justify-content: center; transition: background .18s; }
-  .btn-retour:hover { background: var(--fond); }
-  .nav-titre { font-family: var(--police-titres); font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .barre-labo { justify-content: flex-end; margin-bottom: 8px; }
-  .menu-mobile { display: flex; flex-direction: column; gap: 4px; padding: 8px 16px 16px; border-top: 1px solid var(--bord); background: #fff; animation: apparait .2s ease-out; }
+
+  /* A. Barre des pages de présentation */
+  .nav-liens { display: none; gap: 4px; margin: 0 auto; }
+  .nav-lien { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 10px; color: var(--encre); font-size: 15px; font-weight: 500; text-decoration: none; transition: background .18s, color .18s; }
+  .nav-lien:hover { background: var(--vert-clair); color: var(--vert-fonce); }
+  .nav-lien[aria-current=page] { color: var(--vert-fonce); font-weight: 600; }
+  .nav-lien[aria-current=page]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--orange); }
+  .actions-site { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+  .btn-commencer { min-height: 44px; padding: 0 16px; font-size: 14px; background: var(--orange); color: var(--encre); }
+  .btn-commencer:hover { background: #F59E3F; }
+  @media (max-width: 400px) { .barre-site .nom { display: none; } }
+
+  /* Menu plein écran sur téléphone */
+  body.menu-ouvert { overflow: hidden; }
+  .menu-mobile { position: fixed; inset: 0; z-index: 85; display: flex; flex-direction: column; padding: 0 16px 32px; background: #fff; overflow-y: auto; animation: fondu .18s ease-out; }
   .menu-mobile[hidden] { display: none; }
-  .menu-mobile .nav-lien { width: 100%; justify-content: flex-start; min-height: 48px; font-size: 16px; }
-  .menu-mobile .btn { margin-top: 8px; }
+  .menu-tete { display: flex; align-items: center; justify-content: space-between; height: 56px; flex: none; }
+  .menu-liens { display: flex; flex-direction: column; gap: 4px; margin-top: 24px; }
+  .menu-liens a { display: flex; align-items: center; min-height: 64px; padding: 0 16px; border-radius: 14px; font-family: var(--police-titres); font-size: 24px; font-weight: 600; color: var(--vert-fonce); text-decoration: none; transition: background .18s; }
+  .menu-liens a:hover { background: var(--fond); }
+  .menu-liens a[aria-current=page] { background: var(--orange-clair); box-shadow: inset 4px 0 0 var(--orange); }
+
+  /* B. Barre du laboratoire (mode concentré) */
+  .btn-retour { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0; border: 1px solid var(--bord); border-radius: 12px; background: #fff; color: var(--encre); font-weight: 600; font-size: 15px; flex: none; transition: background .18s; }
+  .btn-retour:hover { background: var(--fond); }
+  .btn-retour span { display: none; }
+  .nav-titre { font-family: var(--police-titres); font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .badges-nav { display: flex; gap: 6px; flex: none; }
+  .badge-nav { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge-nav[hidden] { display: none; }
+  .badge-nav .ico { width: 13px; height: 13px; }
+  .badge-matiere { background: #fff; border: 1px solid var(--bord); color: var(--encre); }
+  #ecranLabo { padding-top: 16px; }
+  body.mode-classe #ecranLabo { padding-top: 0; }
+  .badge-verifiee { background: var(--vert-clair); color: var(--vert-fonce); }
+  .badge-preparee { background: var(--bleu-clair); color: #1D3F80; }
+  .badge-generee { background: var(--orange-clair); color: #8A4210; }
+  .badge-generee .ico { color: var(--orange); }
+  .actions-labo { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
+  .btn-classe { min-height: 44px; padding: 0 14px; font-size: 14px; margin-right: 4px; }
+  #btnClasse, #btnAide { display: none; }
+  .plus-labo { position: relative; }
+  .menu-labo { position: absolute; top: calc(100% + 6px); right: 0; z-index: 45; min-width: 210px; display: flex; flex-direction: column; padding: 6px; background: #fff; border: 1px solid var(--bord); border-radius: 14px; box-shadow: 0 12px 32px rgba(27, 31, 42, .16); animation: fondu .15s ease-out; }
+  .menu-labo[hidden] { display: none; }
+  .menu-labo button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--encre); font-weight: 500; text-align: left; }
+  .menu-labo button:hover { background: var(--fond); }
+  @media (max-width: 859px) { #navMatiere:not([hidden]) + #navType { display: none; } }
+  @media (min-width: 641px) { .btn-retour { padding: 0 14px; } .btn-retour span { display: inline; } }
+  @media (min-width: 860px) {
+    #btnClasse, #btnAide { display: inline-flex; }
+    .plus-labo { display: none; }
+  }
   @media (min-width: 960px) {
+    body { padding-top: 64px; }
+    .entete-int { height: 63px; }
+    .barre-site { gap: 16px; }
     .nav-liens { display: flex; }
     .btn-menu { display: none; }
-    #btnAide, #btnVoix, #btnCommencer { display: inline-flex; }
+    .btn-commencer { padding: 0 20px; font-size: 15px; }
     .menu-mobile { display: none !important; }
   }
-  /* Dans l'espace de travail : logo, retour, titre, aide et voix */
-  body:not([data-ecran=ecranAccueil]) .nav-liens, body:not([data-ecran=ecranAccueil]) #btnCommencer,
-  body:not([data-ecran=ecranAccueil]) .btn-menu, body:not([data-ecran=ecranAccueil]) .menu-mobile { display: none !important; }
-  body:not([data-ecran=ecranAccueil]) .nav-labo { display: flex; }
-  body:not([data-ecran=ecranAccueil]) #btnAide, body:not([data-ecran=ecranAccueil]) #btnVoix { display: inline-flex; }
-  body:not([data-ecran=ecranAccueil]) .entete .nom { display: none; }
-  @media (max-width: 640px) {
-    .btn-retour span { display: none; }
-    .btn-retour { padding: 0; width: 44px; }
-  }
-  @media (min-width: 641px) { body:not([data-ecran=ecranAccueil]) .entete .nom { display: inline; } }
+  body.mode-classe { padding-top: 0; }
 
   /* Section d'accueil */
   main { padding-top: 0; }
@@ -501,10 +536,6 @@
   .apropos-grille p { margin: 0; color: #3F4656; }
   .equipe { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; font-weight: 600; }
 
-  /* Apparition douce au défilement */
-  .revele { opacity: 0; transform: translateY(16px); transition: opacity .3s ease, transform .3s ease; }
-  .revele.visible { opacity: 1; transform: none; }
-
   /* Pied de page */
   .pied { margin-top: 96px; padding: 56px 16px 24px; background: #141C3D; color: #C9CEDD; text-align: left; font-size: 15px; border: 0; }
   .pied-grille { max-width: 1120px; margin: 0 auto; display: grid; gap: 32px; grid-template-columns: 1fr; }
@@ -522,15 +553,67 @@
   .pied .pied-bas { max-width: 1120px; margin: 40px auto 0; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; color: #A9B0C4; }
   .liste-confidentialite { margin: 16px 0 0; padding-left: 20px; display: grid; gap: 10px; color: #3F4656; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .revele { opacity: 1 !important; transform: none !important; }
-  }
+  /* =========================================================
+     v4 : PAGES SÉPARÉES
+     ========================================================= */
+  .ecran-entre { animation: fondu .18s ease-out; }
+  @keyframes fondu { from { opacity: 0; } }
+  .ecran-page { padding-top: 40px; }
+  @media (min-width: 960px) { .ecran-page { padding-top: 64px; } }
+  .page-tete { max-width: 720px; margin: 0 0 32px; }
+  .page-tete h1 { font-size: clamp(30px, 6.4vw, 46px); line-height: 1.1; letter-spacing: -.025em; color: var(--vert-fonce); margin: 0 0 16px; }
+  .page-intro { color: #3F4656; font-size: clamp(16px, 2vw, 18px); line-height: 1.55; margin: 0; max-width: 60ch; }
+  h1[tabindex="-1"]:focus { outline: none; }
+  .pied { margin-top: 80px; }
+  body[data-ecran=ecranLabo] .pied, body[data-ecran=ecranAttente] .pied { display: none; }
+
+  /* Catalogue */
+  .filtres { display: flex; gap: 8px; margin: 0 -16px 24px 0; padding: 2px 16px 2px 2px; overflow-x: auto; scrollbar-width: none; }
+  .filtres::-webkit-scrollbar { display: none; }
+  .filtre { flex: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--bord); border-radius: 999px; background: #fff; color: var(--encre); font-size: 15px; font-weight: 600; transition: background .18s, border-color .18s, color .18s; }
+  .filtre:hover { border-color: var(--vert-fonce); }
+  .filtre[aria-pressed=true] { background: var(--vert-fonce); border-color: var(--vert-fonce); color: #fff; }
+  a.exp { text-decoration: none; }
+  .exp[hidden] { display: none; }
+  .exp-matiere { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #B35F0A; margin-bottom: -6px; }
+  .exp h2 { margin: 0; font-size: 19px; color: var(--vert-fonce); }
+  .badge-carte { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .badge-carte .ico { width: 13px; height: 13px; }
+  .badge-carte.verifiee { background: var(--vert-clair); color: var(--vert-fonce); }
+  .badge-carte.preparee { background: var(--bleu-clair); color: #1D3F80; }
+  .encadre-ia { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; margin-top: 32px; padding: 24px; border-radius: 20px; background: var(--orange-clair); }
+  .encadre-ia .exp-icone { background: #fff; color: #B35F0A; }
+  .encadre-ia div { flex: 1 1 260px; }
+  .encadre-ia h2 { font-size: 20px; color: var(--vert-fonce); margin: 0 0 4px; }
+  .encadre-ia p { margin: 0; color: #3F4656; }
+  @media (max-width: 640px) { .encadre-ia .btn { width: 100%; } }
+
+  /* Comment ça marche, enseignants, pages vides */
+  .grille-2 { display: grid; gap: 16px; margin-top: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .grille-2 { grid-template-columns: repeat(2, 1fr); } }
+  .bloc-info { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; }
+  .bloc-info h2 { margin: 0; font-size: 19px; color: var(--vert-fonce); }
+  .bloc-info p { margin: 0; color: #3F4656; }
+  .cta-page { margin-top: 32px; }
+  .bloc-enseignants h2 { font-size: 22px; margin-bottom: 12px; }
+  .liste-points { margin: 0 0 24px; padding-left: 20px; display: grid; gap: 8px; color: #3F4656; }
+  .page-vide { min-height: calc(100vh - 280px); min-height: calc(100svh - 280px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+  .page-vide .exp-icone { margin-bottom: 8px; }
+  .page-vide p { margin: 0 0 16px; max-width: 46ch; color: #3F4656; }
+  .carte-confidentialite { max-width: 720px; padding: 24px; }
+  .carte-confidentialite .liste-confidentialite { margin: 0; }
+
+  /* Confirmation de sortie du laboratoire */
+  dialog.panneau-petit { width: min(420px, calc(100% - 32px)); text-align: center; }
+  .panneau-petit h2 { font-size: 20px; margin: 4px 0 20px; }
+  .panneau-petit .ligne-actions { justify-content: center; margin: 0; }
+  .panneau-petit .btn { flex: 1 1 140px; }
 
   /* ---------- Impression du compte rendu ---------- */
   @media print {
     @page { margin: 15mm; }
     body { background: #fff; font-size: 12pt; }
-    .entete, .pied, .bandeau, #ecranAccueil, .barre-labo, #titreTP, #objectifTP, #explication,
+    .entete, .pied, .bandeau, #ecranAccueil, .ecran-page, .menu-mobile, dialog, #titreTP, #objectifTP, #explication,
     #carteSim, #carteMesures, #carteProf, #carteRapport > .carte-tete, #aideRapport, #btnRapport,
     .no-print, .visite, .quitter-classe, .lien-evitement, .onglets, #ecranAttente, #badgeType, .toast { display: none !important; }
     main { padding: 0; max-width: none; }
@@ -544,7 +627,7 @@
   }
 </style>
 </head>
-<body data-ecran="ecranAccueil">
+<body data-ecran="" data-type="site">
 <!-- Logo défini une seule fois, réutilisé partout avec <use href="#logo"> -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="logo" viewBox="0 0 48 48">
@@ -579,52 +662,77 @@
   <symbol id="i-verifie" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-etincelle" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
-  <symbol id="i-bouclier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-circuit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 18h18M3 6v12M21 6v12M12 6v3M12 15v3"/><rect x="10" y="9" width="4" height="6" rx="1"/></symbol>
+  <symbol id="i-chute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5.5" r="3"/><path d="M12 11v10M8 17l4 4 4-4"/></symbol>
+  <symbol id="i-pendule" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14M12 3l3.4 11.6"/><circle cx="16.2" cy="17.4" r="2.9"/></symbol>
+  <symbol id="i-flacon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.6 10a1.4 1.4 0 0 0 1.2 2h12.8a1.4 1.4 0 0 0 1.2-2L14 9V3"/><path d="M7 15h10"/></symbol>
+  <symbol id="i-feuille" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1C9.6 14.4 12 13 13 12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-bouclier"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
 </svg>
 
-<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+<a class="lien-evitement" href="#contenu" onclick="event.preventDefault(); allerAuContenu()">Aller au contenu</a>
 
 <header class="entete" id="entete">
   <div class="entete-int">
-    <a class="marque" href="/" onclick="allerAccueil(); return false;" aria-label="LaboPoche, retour à l'accueil">
-      <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
-      <span class="nom">Labo<span class="poche">Poche</span></span>
-    </a>
+    <!-- A. Barre des pages de présentation -->
+    <div class="barre-site">
+      <a class="marque" href="/" aria-label="LaboPoche, accueil">
+        <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
+        <span class="nom">Labo<span class="poche">Poche</span></span>
+      </a>
+      <nav class="nav-liens" aria-label="Navigation principale">
+        <a class="nav-lien" href="/experiences">Expériences</a>
+        <a class="nav-lien" href="/comment-ca-marche">Comment ça marche</a>
+        <a class="nav-lien" href="/enseignants">Enseignants</a>
+        <a class="nav-lien" href="/a-propos">À propos</a>
+      </nav>
+      <div class="actions-site">
+        <a class="btn btn-commencer" href="/" onclick="return commencer()">Commencer</a>
+        <button class="btn-entete btn-menu" id="btnMenu" onclick="basculerMenu(true)" aria-expanded="false" aria-controls="menuMobile" aria-label="Ouvrir le menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+      </div>
+    </div>
+    <!-- B. Barre du laboratoire -->
     <div class="nav-labo">
-      <button class="btn-retour" onclick="allerAccueil()" aria-label="Retour à l'accueil"><svg class="ico" aria-hidden="true"><use href="#i-fleche-gauche"/></svg><span>Retour à l'accueil</span></button>
+      <button class="btn-retour" id="btnRetour" onclick="retourLabo()" aria-label="Retour"><svg class="ico" aria-hidden="true"><use href="#i-fleche-gauche"/></svg><span>Retour</span></button>
       <span class="nav-titre" id="navTitre"></span>
+      <span class="badges-nav"><span class="badge-nav badge-matiere" id="navMatiere"></span><span class="badge-nav" id="navType"></span></span>
+      <div class="actions-labo">
+        <button class="btn btn-contour btn-classe" id="btnClasse" onclick="basculerModeClasse()"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg> Mode classe</button>
+        <button class="btn-entete" id="btnVoix" onclick="basculerVoix()" aria-pressed="true" aria-label="Voix du professeur activée. Appuie pour la couper."><svg class="ico" aria-hidden="true"><use href="#i-son"/></svg></button>
+        <button class="btn-entete" id="btnAide" onclick="lancerVisite(true)" aria-label="Aide : relancer la visite guidée" title="Aide"><svg class="ico" aria-hidden="true"><use href="#i-aide"/></svg></button>
+        <div class="plus-labo">
+          <button class="btn-entete" id="btnPlusLabo" onclick="basculerMenuLabo()" aria-expanded="false" aria-controls="menuLabo" aria-label="Plus d'options"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+          <div class="menu-labo" id="menuLabo" hidden>
+            <button onclick="basculerMenuLabo(false); basculerModeClasse()"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg> Mode classe</button>
+            <button onclick="basculerMenuLabo(false); lancerVisite(true)"><svg class="ico" aria-hidden="true"><use href="#i-aide"/></svg> Aide</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <nav class="nav-liens" aria-label="Navigation principale">
-      <a class="nav-lien" href="#experiences" onclick="return allerSection('experiences')">Expériences</a>
-      <a class="nav-lien" href="#comment" onclick="return allerSection('comment')">Comment ça marche</a>
-      <a class="nav-lien" href="#enseignants" onclick="return allerSection('enseignants')">Pour les enseignants</a>
-      <a class="nav-lien" href="#apropos" onclick="return allerSection('apropos')">À propos</a>
-    </nav>
-    <div class="actions-entete">
-      <button class="btn-entete" id="btnAide" onclick="lancerVisite(true)" aria-label="Aide : afficher la visite guidée" title="Aide"><svg class="ico" aria-hidden="true"><use href="#i-aide"/></svg></button>
-      <button class="btn-entete" id="btnVoix" onclick="basculerVoix()" aria-pressed="true" aria-label="Voix du professeur activée. Appuie pour la couper."><svg class="ico" aria-hidden="true"><use href="#i-son"/></svg></button>
-      <button class="btn btn-nav" id="btnCommencer" onclick="commencer()">Commencer</button>
-      <button class="btn-entete btn-menu" id="btnMenu" onclick="basculerMenu()" aria-expanded="false" aria-controls="menuMobile" aria-label="Ouvrir le menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
-    </div>
-  </div>
-  <div class="menu-mobile" id="menuMobile" hidden>
-    <a class="nav-lien" href="#experiences" onclick="return allerSection('experiences')">Expériences</a>
-    <a class="nav-lien" href="#comment" onclick="return allerSection('comment')">Comment ça marche</a>
-    <a class="nav-lien" href="#enseignants" onclick="return allerSection('enseignants')">Pour les enseignants</a>
-    <a class="nav-lien" href="#apropos" onclick="return allerSection('apropos')">À propos</a>
-    <button class="nav-lien" onclick="basculerMenu(false); lancerVisite(true)"><svg class="ico" aria-hidden="true"><use href="#i-aide"/></svg> Aide : visite guidée</button>
-    <button class="btn btn-plein" onclick="basculerMenu(false); commencer()">Commencer</button>
   </div>
 </header>
+<div class="menu-mobile" id="menuMobile" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="menu-tete">
+    <a class="marque" href="/" aria-label="LaboPoche, accueil"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span class="nom">Labo<span class="poche">Poche</span></span></a>
+    <button class="btn-entete" id="btnFermerMenu" onclick="basculerMenu(false)" aria-label="Fermer le menu"><svg class="ico" aria-hidden="true"><use href="#i-fermer"/></svg></button>
+  </div>
+  <nav class="menu-liens" aria-label="Navigation principale">
+    <a href="/experiences">Expériences</a>
+    <a href="/comment-ca-marche">Comment ça marche</a>
+    <a href="/enseignants">Enseignants</a>
+    <a href="/a-propos">À propos</a>
+  </nav>
+</div>
 <div id="bandeauHorsLigne" class="bandeau cache" role="status">Tu es hors connexion : les simulations fonctionnent, mais le professeur IA a besoin d'internet.</div>
 <noscript><p class="bandeau">LaboPoche a besoin de JavaScript pour fonctionner. Active-le dans ton navigateur.</p></noscript>
 
-<main id="contenu">
-  <!-- ===================== ÉCRAN ACCUEIL ===================== -->
-  <section id="ecranAccueil">
+<main id="contenu" tabindex="-1">
+  <!-- ===================== PAGE « / » : ACCUEIL ===================== -->
+  <section id="ecranAccueil" class="ecran cache">
     <div class="accueil-haut">
       <p class="etiquette"><svg class="ico" aria-hidden="true"><use href="#i-etincelle"/></svg> Laboratoire de sciences guidé par l'IA</p>
-      <h1>Comprends les sciences en les manipulant.</h1>
+      <h1 tabindex="-1">Comprends les sciences en les manipulant.</h1>
       <p class="accueil-sous">Décris la notion qui te bloque, dicte-la ou prends ta leçon en photo. LaboPoche la transforme en expérience interactive, guidée par un professeur IA.</p>
       <div class="recherche" id="recherche">
         <input type="text" id="texteAccueil" placeholder="Ex : je ne comprends pas pourquoi la lumière se plie dans l'eau" aria-label="La notion qui te bloque" enterkeyhint="go" autocomplete="off">
@@ -650,60 +758,90 @@
       </div>
     </div>
 
-    <section class="section revele" id="experiences" aria-labelledby="titreExperiences">
-      <p class="surtitre-section">Expériences vérifiées</p>
-      <h2 id="titreExperiences">Trois expériences relues et testées par l'équipe</h2>
-      <div class="grille-exp" id="grilleExp">
-        <button class="exp" onclick="ouvrirLabo('ohm')">
-          <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-eclair"/></svg></span>
-          <h3>Loi d'Ohm</h3>
-          <p>Tension, intensité et résistance dans un circuit.</p>
-          <span class="aller">Ouvrir <svg class="ico" aria-hidden="true"><use href="#i-fleche-droite"/></svg></span>
-        </button>
-        <button class="exp" onclick="ouvrirLabo('refraction')">
-          <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-rayon"/></svg></span>
-          <h3>Réfraction de la lumière</h3>
-          <p>Un rayon qui change de direction entre deux milieux.</p>
-          <span class="aller">Ouvrir <svg class="ico" aria-hidden="true"><use href="#i-fleche-droite"/></svg></span>
-        </button>
-        <button class="exp" onclick="ouvrirLabo('cinetique')">
-          <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-chrono"/></svg></span>
-          <h3>Cinétique chimique</h3>
-          <p>L'effet de la température sur la vitesse d'une réaction.</p>
-          <span class="aller">Ouvrir <svg class="ico" aria-hidden="true"><use href="#i-fleche-droite"/></svg></span>
-        </button>
-      </div>
-      <p class="mention"><svg class="ico" aria-hidden="true"><use href="#i-etincelle"/></svg> Pour tout autre sujet, l'IA crée une simulation sur mesure, signalée comme modèle à vérifier.</p>
-    </section>
+  </section>
 
-    <section class="section revele" id="comment" aria-labelledby="titreComment">
+  <!-- ===================== PAGE « /experiences » : CATALOGUE ===================== -->
+  <section id="pageExperiences" class="ecran ecran-page cache" aria-labelledby="titreExperiences">
+    <div class="page-tete">
+      <p class="surtitre-section">Expériences</p>
+      <h1 id="titreExperiences" tabindex="-1">Choisis ton expérience</h1>
+      <p class="page-intro">Huit expériences prêtes à manipuler. Les expériences vérifiées ont été relues et testées par l'équipe. Les expériences préparées sont des modèles pédagogiques, à vérifier avec ton professeur.</p>
+    </div>
+    <div class="filtres" role="group" aria-label="Filtrer par matière">
+      <button class="filtre" data-matiere="" aria-pressed="true" onclick="filtrerCatalogue('')">Toutes</button>
+      <button class="filtre" data-matiere="Physique" aria-pressed="false" onclick="filtrerCatalogue('Physique')">Physique</button>
+      <button class="filtre" data-matiere="Chimie" aria-pressed="false" onclick="filtrerCatalogue('Chimie')">Chimie</button>
+      <button class="filtre" data-matiere="SVT" aria-pressed="false" onclick="filtrerCatalogue('SVT')">SVT</button>
+    </div>
+    <p class="sr-only" id="nbExperiences" aria-live="polite"></p>
+    <div class="grille-exp" id="grilleExp"></div>
+    <div class="encadre-ia">
+      <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-etincelle"/></svg></span>
+      <div>
+        <h2>Ton sujet n'est pas dans la liste ?</h2>
+        <p>L'IA crée une simulation sur mesure, à partir de ta demande écrite, dictée ou d'une photo de ta leçon.</p>
+      </div>
+      <a class="btn" href="/" onclick="return commencer()">Décrire mon sujet <svg class="ico" aria-hidden="true"><use href="#i-fleche-droite"/></svg></a>
+    </div>
+  </section>
+
+  <!-- ===================== PAGE « /comment-ca-marche » ===================== -->
+  <section id="pageComment" class="ecran ecran-page cache" aria-labelledby="titreComment">
+    <div class="page-tete">
       <p class="surtitre-section">Comment ça marche</p>
-      <h2 id="titreComment">Prédis. Manipule. Comprends.</h2>
+      <h1 id="titreComment" tabindex="-1">Prédis. Manipule. Comprends.</h1>
+      <p class="page-intro">Chaque expérience suit la démarche d'un vrai TP, en trois étapes.</p>
+    </div>
       <ol class="etapes-cm">
         <li class="etape-cm"><span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-ampoule"/></svg></span><div><h3>1. Je prédis</h3><p>Avant de toucher à quoi que ce soit, je dis ce qui va se passer.</p></div></li>
         <li class="etape-cm"><span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-regle"/></svg></span><div><h3>2. Je manipule</h3><p>Je règle la simulation et je fais mes mesures, comme au laboratoire.</p></div></li>
         <li class="etape-cm"><span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-document"/></svg></span><div><h3>3. Je comprends</h3><p>Le professeur IA m'aide à comparer, puis j'obtiens mon compte rendu.</p></div></li>
       </ol>
-    </section>
-
-    <section class="section revele" id="enseignants" aria-labelledby="titreEnseignants">
-      <div class="bloc-enseignants">
-        <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg></span>
-        <div>
-          <p class="surtitre-section">Pour les enseignants</p>
-          <h2 id="titreEnseignants">Toute la classe manipule, sans matériel</h2>
-          <p class="section-intro">Projetez l'expérience au tableau grâce au mode classe, et faites manipuler toute la classe, sans matériel ni réactifs.</p>
-          <button class="btn btn-contour" onclick="decouvrirModeClasse()"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg> Découvrir le mode classe</button>
-        </div>
+    <div class="grille-2">
+      <div class="carte bloc-info">
+        <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-prof"/></svg></span>
+        <h2>Le professeur IA</h2>
+        <p>Il te demande d'abord une prédiction, puis il te guide par des questions, sans te donner la réponse. Il s'appuie uniquement sur les valeurs de ta simulation, et il peut te parler à voix haute.</p>
       </div>
-    </section>
+      <div class="carte bloc-info">
+        <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-document"/></svg></span>
+        <h2>Le compte rendu</h2>
+        <p>Après au moins 3 mesures, LaboPoche rédige ton compte rendu de TP : objectif, protocole, tableau de mesures, graphique, exploitation et conclusion. Tu peux l'imprimer ou l'enregistrer en PDF.</p>
+      </div>
+    </div>
+    <div class="cta-page"><a class="btn btn-grand" href="/experiences">Voir les expériences <svg class="ico" aria-hidden="true"><use href="#i-fleche-droite"/></svg></a></div>
+  </section>
 
-    <section class="section revele" id="apropos" aria-labelledby="titreApropos">
+  <!-- ===================== PAGE « /enseignants » ===================== -->
+  <section id="pageEnseignants" class="ecran ecran-page cache" aria-labelledby="titreEnseignants">
+    <div class="page-tete">
+      <p class="surtitre-section">Enseignants</p>
+      <h1 id="titreEnseignants" tabindex="-1">Toute la classe manipule, sans matériel</h1>
+      <p class="page-intro">Projetez l'expérience au tableau grâce au mode classe, et faites manipuler toute la classe, sans matériel ni réactifs.</p>
+    </div>
+    <div class="bloc-enseignants">
+      <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg></span>
+      <div>
+        <h2>Le mode classe</h2>
+        <ul class="liste-points">
+          <li>La simulation, les mesures et le graphique passent en plein écran, en grands caractères, lisibles du fond de la salle.</li>
+          <li>Les élèves font leurs prédictions à voix haute, puis la classe vérifie ensemble en manipulant.</li>
+          <li>La touche Échap ou le bouton « Quitter le mode classe » vous ramène à l'expérience.</li>
+        </ul>
+        <button class="btn" onclick="decouvrirModeClasse()"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg> Découvrir le mode classe</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PAGE « /a-propos » ===================== -->
+  <section id="pageApropos" class="ecran ecran-page cache" aria-labelledby="titreApropos">
+    <div class="page-tete">
       <p class="surtitre-section">À propos</p>
-      <h2 id="titreApropos">Pourquoi LaboPoche ?</h2>
+      <h1 id="titreApropos" tabindex="-1">Pourquoi LaboPoche ?</h1>
+    </div>
       <div class="apropos-grille">
         <div class="carte"><h3>Le problème</h3><p>Dans de nombreux lycées togolais, les laboratoires de sciences sont absents ou manquent de matériel. Beaucoup d'élèves apprennent les sciences sans pouvoir faire les expériences de leur programme.</p></div>
-        <div class="carte"><h3>Notre solution</h3><p>LaboPoche transforme un simple téléphone en laboratoire : l'élève prédit, manipule une simulation et mesure, pendant qu'un professeur IA le guide sans lui donner la réponse. Trois expériences sont vérifiées par l'équipe ; pour tout autre sujet, l'IA crée une simulation sur mesure, à vérifier avec son professeur.</p></div>
+        <div class="carte"><h3>Notre solution</h3><p>LaboPoche transforme un simple téléphone en laboratoire : l'élève prédit, manipule une simulation et mesure, pendant qu'un professeur IA le guide sans lui donner la réponse. Trois expériences sont vérifiées par l'équipe et cinq autres sont préparées ; pour tout autre sujet, l'IA crée une simulation sur mesure, à vérifier avec son professeur.</p></div>
         <div class="carte"><h3>Sources</h3><ul class="sources">
           <li><a href="https://www.ajol.info/index.php/echanges/article/view/255476/241384" target="_blank" rel="noopener">Université de Lomé, revue Échanges (2023)</a></li>
           <li><a href="https://www.undp.org/fr/node/381456" target="_blank" rel="noopener">PNUD Togo (2023)</a></li>
@@ -713,11 +851,46 @@
         <div class="carte" id="equipe"><h3>L'équipe GENESIS</h3><ul class="equipe"><li>MUHAMMAD Hassan Idriss</li><li>MOUSSA SOUMAINE BACHAR</li><li>LEMOU Essowaba Dieu Donné</li></ul>
           <p class="note">Projet réalisé pour le Hackathon Create With AI, Lomé 2026. Propulsé par Google Gemini, développé avec l'aide de Claude.</p></div>
       </div>
-    </section>
+  </section>
+
+  <!-- ===================== PAGE « /confidentialite » ===================== -->
+  <section id="pageConfidentialite" class="ecran ecran-page cache" aria-labelledby="titreConfidentialite">
+    <div class="page-tete">
+      <p class="surtitre-section">Confidentialité</p>
+      <h1 id="titreConfidentialite" tabindex="-1">Tes données restent à toi</h1>
+    </div>
+    <div class="carte carte-confidentialite">
+      <ul class="liste-confidentialite">
+        <li>Aucun compte : tu utilises LaboPoche sans inscription.</li>
+        <li>Aucune donnée personnelle n'est demandée ni collectée.</li>
+        <li>Tes demandes (texte, voix transcrite, photo) sont envoyées à Google Gemini, uniquement pour générer les réponses.</li>
+        <li>LaboPoche ne stocke aucune donnée sur ses serveurs. Ton téléphone garde seulement tes préférences et tes dernières simulations, pour aller plus vite.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===================== PAGE INTROUVABLE ===================== -->
+  <section id="pageIntrouvable" class="ecran ecran-page cache" aria-labelledby="titreIntrouvable">
+    <div class="page-vide">
+      <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-flacon"/></svg></span>
+      <h1 id="titreIntrouvable" class="titre-tp" tabindex="-1">Page introuvable</h1>
+      <p>Cette adresse ne correspond à aucune page de LaboPoche.</p>
+      <a class="btn btn-grand" href="/"><svg class="ico" aria-hidden="true"><use href="#i-fleche-gauche"/></svg> Retour à l'accueil</a>
+    </div>
+  </section>
+
+  <!-- ===================== « /labo/genere » APRÈS UN RECHARGEMENT ===================== -->
+  <section id="pageGenereAbsente" class="ecran ecran-page cache" aria-labelledby="titreGenereAbsente">
+    <div class="page-vide">
+      <span class="exp-icone"><svg class="ico" aria-hidden="true"><use href="#i-etincelle"/></svg></span>
+      <h1 id="titreGenereAbsente" class="titre-tp" tabindex="-1">Cette simulation n'est plus disponible</h1>
+      <p>Une simulation créée par l'IA n'existe que pendant ta visite : elle a disparu quand la page a été rechargée. Refais ta demande depuis l'accueil.</p>
+      <a class="btn btn-grand" href="/"><svg class="ico" aria-hidden="true"><use href="#i-fleche-gauche"/></svg> Retour à l'accueil</a>
+    </div>
   </section>
 
   <!-- ===================== ÉCRAN D'ATTENTE (génération) ===================== -->
-  <section id="ecranAttente" class="cache" aria-live="polite">
+  <section id="ecranAttente" class="ecran cache" aria-live="polite">
     <div class="attente">
       <svg class="flacon" viewBox="0 0 48 48" aria-hidden="true">
         <path d="M17.6 28 H30.4 L33.6 35 Q34.3 37.5 31.8 37.5 H16.2 Q13.7 37.5 14.4 35 Z" fill="#1E2A5A"/>
@@ -743,10 +916,7 @@
   </section>
 
   <!-- ===================== ÉCRAN EXPÉRIENCE ===================== -->
-  <section id="ecranLabo" class="cache">
-    <div class="barre-labo">
-      <button class="btn btn-contour" id="btnClasse" onclick="basculerModeClasse()"><svg class="ico" aria-hidden="true"><use href="#i-ecran"/></svg> Mode classe</button>
-    </div>
+  <section id="ecranLabo" class="ecran cache">
     <p id="badgeType" class="badge-type"></p>
     <h2 id="titreTP" class="titre-tp"></h2>
     <p id="objectifTP" class="doux"></p>
@@ -822,16 +992,16 @@
 <footer class="pied">
   <div class="pied-grille">
     <div class="pied-col pied-marque-col">
-      <a class="marque" href="/" onclick="allerAccueil(); return false;" aria-label="LaboPoche, retour à l'accueil"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span class="nom">Labo<span class="poche">Poche</span></span></a>
+      <a class="marque" href="/" aria-label="LaboPoche, accueil"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span class="nom">Labo<span class="poche">Poche</span></span></a>
       <p class="pied-slogan">Toute expérience, dans ta poche.</p>
       <p>Un laboratoire de sciences gratuit, accessible depuis un téléphone.</p>
     </div>
     <div class="pied-col">
       <h2>Produit</h2>
       <ul>
-        <li><a href="#experiences" onclick="return allerSection('experiences')">Expériences</a></li>
-        <li><a href="#comment" onclick="return allerSection('comment')">Comment ça marche</a></li>
-        <li><a href="#enseignants" onclick="return allerSection('enseignants')">Pour les enseignants</a></li>
+        <li><a href="/experiences">Expériences</a></li>
+        <li><a href="/comment-ca-marche">Comment ça marche</a></li>
+        <li><a href="/enseignants">Enseignants</a></li>
         <li><button class="lien-pied" onclick="decouvrirModeClasse()">Mode classe</button></li>
       </ul>
     </div>
@@ -847,26 +1017,23 @@
     <div class="pied-col">
       <h2>Le projet</h2>
       <ul>
-        <li><a href="#equipe" onclick="return allerSection('equipe')">Équipe GENESIS</a></li>
+        <li><a href="/a-propos">À propos et équipe GENESIS</a></li>
         <li><span>Hackathon Create With AI 2026</span></li>
-        <li><button class="lien-pied" onclick="ouvrirConfidentialite()">Confidentialité</button></li>
+        <li><a href="/confidentialite">Confidentialité</a></li>
       </ul>
     </div>
   </div>
   <p class="pied-bas">© 2026 LaboPoche, équipe GENESIS. Les simulations sont des modèles pédagogiques. Aucune donnée personnelle n'est collectée.</p>
 </footer>
 
-<dialog id="panneauConfidentialite" class="panneau" aria-labelledby="titreConfidentialite">
-  <div class="panneau-tete">
-    <h2 id="titreConfidentialite" class="titre-ico"><svg class="ico" aria-hidden="true"><use href="#i-bouclier"/></svg> Confidentialité</h2>
-    <button class="btn-info" onclick="document.getElementById('panneauConfidentialite').close()" aria-label="Fermer"><svg class="ico" aria-hidden="true"><use href="#i-fermer"/></svg></button>
-  </div>
-  <ul class="liste-confidentialite">
-    <li>Aucun compte : tu utilises LaboPoche sans inscription.</li>
-    <li>Aucune donnée personnelle n'est demandée ni collectée.</li>
-    <li>Tes demandes (texte, voix transcrite, photo) sont envoyées à Google Gemini, uniquement pour générer les réponses.</li>
-    <li>LaboPoche ne stocke aucune donnée sur ses serveurs. Ton téléphone garde seulement tes préférences et tes dernières simulations, pour aller plus vite.</li>
-  </ul>
+<dialog id="dialogueSortie" class="panneau panneau-petit" aria-labelledby="titreSortie">
+  <form method="dialog">
+    <h2 id="titreSortie">Tu vas perdre tes mesures. Quitter quand même ?</h2>
+    <div class="ligne-actions">
+      <button class="btn btn-contour" value="rester" id="btnRester">Rester</button>
+      <button class="btn" value="quitter">Quitter</button>
+    </div>
+  </form>
 </dialog>
 
 <div id="visite" class="visite cache" role="dialog" aria-labelledby="visiteTitre">
@@ -1019,19 +1186,13 @@ const EXPERIENCES = {
 /* =========================================================
    3. NAVIGATION (écrans, bouton retour du téléphone, mode classe)
    ========================================================= */
-function allerAccueil() {
-  // Si on est arrivé au labo depuis l'accueil, on recule dans l'historique (le bouton retour reste cohérent)
-  if (history.state && history.state.labo) history.back();
-  else afficherAccueil();
-}
+function afficherAccueil() { naviguer('/'); }
 
-function afficherAccueil() {
+// En quittant le laboratoire : on arrête tout ce qui tourne et on ignore les réponses IA en retard
+function quitterLabo() {
   jetonTP++;
   arreterAnimation(); arreterVoix(); finirVisite();
   if (document.body.classList.contains('mode-classe')) basculerModeClasse();
-  montrerEcran('ecranAccueil');
-  document.title = 'LaboPoche : Toute expérience, dans ta poche.';
-  window.scrollTo(0, 0);
 }
 
 function ouvrirLabo(id, infosIA, depuisHistorique) {
@@ -1048,7 +1209,7 @@ function ouvrirLabo(id, infosIA, depuisHistorique) {
 
   $('titreTP').textContent = texteIA('titre') || e.titre;
   $('objectifTP').textContent = texteIA('objectif') || e.objectif;
-  document.title = e.titre + ' | LaboPoche';
+  document.title = e.titre + ' · LaboPoche';
   $('badgeType').innerHTML = e.genere
     ? '<span class="badge-ia">' + ico('etincelle') + " Générée par l'IA : modèle pédagogique à vérifier avec ton professeur</span>"
     : '<span class="badge-verif">' + ico('verifie') + ' Vérifiée</span>';
@@ -1069,22 +1230,18 @@ function ouvrirLabo(id, infosIA, depuisHistorique) {
   montrerEcran('ecranLabo');
   choisirOnglet('prof');
   window.scrollTo(0, 0);
-  // Une seule entrée « labo » dans l'historique : le bouton retour ramène toujours à l'accueil
+  // Adresse /labo/:id. Une seule entrée « labo » dans l'historique : une simulation régénérée remplace la précédente
   if (!depuisHistorique) {
-    if (history.state && history.state.labo) history.replaceState({ labo: id }, '', '#' + id);
-    else history.pushState({ labo: id }, '', '#' + id);
+    const chemin = cheminLabo(id);
+    if (cheminActuel().startsWith('/labo/')) history.replaceState({ interne: !!(history.state && history.state.interne) }, '', chemin);
+    else history.pushState({ interne: true }, '', chemin);
   }
+  majBarreLabo(id);
 
   questionPrediction = texteIA('question_prediction') || e.question;
   ajouterBulle('prof', "Avant de manipuler, fais une prédiction. " + questionPrediction);
   setTimeout(() => lancerVisite(false), 600);
 }
-
-// Bouton « retour » du téléphone : on revient à l'accueil au lieu de quitter le site
-window.addEventListener('popstate', ev => {
-  if (ev.state && ev.state.labo) ouvrirLabo(ev.state.labo, null, true);
-  else afficherAccueil();
-});
 
 // Étapes du TP : 1 Prédis -> 2 Manipule et mesure -> 3 Compte rendu
 function majEtapes() {
@@ -1129,7 +1286,7 @@ function construireSimulation() {
   const e = EXPERIENCES[expCourante];
   clearTimeout(surveillanceSim);
   $('canvasSim').classList.remove('cache');
-  $('simIA').classList.add('cache'); $('simIA').removeAttribute('srcdoc');
+  remplacerIframe().classList.add('cache');
   $('simEchec').classList.add('cache');
   const zone = $('controles');
   let html = '';
@@ -1810,10 +1967,12 @@ function ecrireCache(cle, def) { try { localStorage.setItem(cle, JSON.stringify(
 function oublierCache(cle) { try { localStorage.removeItem(cle); } catch (e) { /* sans gravité */ } }
 
 function montrerEcran(id) {
-  ['ecranAccueil', 'ecranLabo', 'ecranAttente'].forEach(x => $(x).classList.toggle('cache', x !== id));
+  document.querySelectorAll('main > .ecran').forEach(x => x.classList.toggle('cache', x.id !== id));
   const el = $(id);
   el.classList.remove('ecran-entre'); void el.offsetWidth; el.classList.add('ecran-entre');
   document.body.dataset.ecran = id;
+  document.body.dataset.type = id === 'ecranLabo' ? 'labo' : 'site';
+  majOmbreEntete();
 }
 
 function choisirOnglet(nom) {
@@ -1832,7 +1991,6 @@ function toast(texte) {
   setTimeout(() => t.remove(), 2600);
 }
 
-function ouvrirApropos() { allerSection('apropos'); }
 
 // Vérifie et nettoie la réponse de l'IA avant de l'utiliser
 function validerDefinition(j) {
@@ -1947,16 +2105,25 @@ function preparerHTML(html) {
   return garde + html;
 }
 
+// Une iframe neuve à chaque simulation : changer le contenu d'une iframe déjà affichée ajouterait
+// une entrée à l'historique, et le bouton retour reculerait dans l'iframe au lieu de changer de page
+function remplacerIframe(srcdoc) {
+  const ancienne = $('simIA'), f = ancienne.cloneNode(false);
+  f.removeAttribute('srcdoc'); f.removeAttribute('style');
+  if (srcdoc) f.srcdoc = srcdoc;
+  ancienne.replaceWith(f);
+  return f;
+}
+
 function construireSimulationIA(html) {
   clearTimeout(surveillanceSim);
   etatSim = null; etatRecu = false;
   $('canvasSim').classList.add('cache');
   $('afficheur').innerHTML = ''; $('controles').innerHTML = '';
   $('simEchec').classList.add('cache');
-  const f = $('simIA');
+  const f = remplacerIframe(preparerHTML(html));
   f.classList.remove('cache');
   f.style.height = '420px';
-  f.srcdoc = preparerHTML(html);
   // Rien reçu après 6 s : la simulation est considérée comme en panne
   surveillanceSim = setTimeout(() => { if (!etatRecu) echecSimulation('aucun état reçu'); }, 6000);
 }
@@ -2001,27 +2168,191 @@ window.addEventListener('message', ev => {
 });
 
 /* =========================================================
-   11. INTERFACE : navigation, menu, apparitions (purement visuel)
+   11. PAGES ET NAVIGATION
+   Un seul index.html : chaque page a son adresse, gérée avec l'History API
+   (pushState / popstate). vercel.json renvoie toutes les adresses de pages vers ce fichier.
    ========================================================= */
-// Défilement doux vers une section de l'accueil (sans changer l'adresse)
-function allerSection(id) {
-  basculerMenu(false);
-  const aller = () => { const el = $(id); if (el) el.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'smooth', block: 'start' }); };
-  if (document.body.dataset.ecran !== 'ecranAccueil') { allerAccueil(); setTimeout(aller, 350); } else aller();
-  return false;
+const PAGES = {
+  '/': { ecran: 'ecranAccueil', titre: 'LaboPoche : Toute expérience, dans ta poche.' },
+  '/experiences': { ecran: 'pageExperiences', titre: 'Expériences · LaboPoche' },
+  '/comment-ca-marche': { ecran: 'pageComment', titre: 'Comment ça marche · LaboPoche' },
+  '/enseignants': { ecran: 'pageEnseignants', titre: 'Enseignants · LaboPoche' },
+  '/a-propos': { ecran: 'pageApropos', titre: 'À propos · LaboPoche' },
+  '/confidentialite': { ecran: 'pageConfidentialite', titre: 'Confidentialité · LaboPoche' }
+};
+// Les 8 expériences du catalogue. « sujet » : nom de la simulation préparée (et de sa clé de cache)
+const CATALOGUE = [
+  { id: 'ohm', titre: "Loi d'Ohm", matiere: 'Physique', icone: 'eclair', phrase: 'Tension, intensité et résistance dans un circuit.' },
+  { id: 'circuits-en-derivation', titre: 'Circuits en dérivation', matiere: 'Physique', icone: 'circuit', sujet: 'Circuits en dérivation', phrase: "Comment le courant se partage entre les branches d'un circuit." },
+  { id: 'refraction', titre: 'Réfraction de la lumière', matiere: 'Physique', icone: 'rayon', phrase: 'Un rayon qui change de direction entre deux milieux.' },
+  { id: 'chute-libre', titre: 'Chute libre', matiere: 'Physique', icone: 'chute', sujet: 'Chute libre', phrase: "L'effet de la hauteur et de la gravité sur le temps de chute." },
+  { id: 'pendule-simple', titre: 'Pendule simple', matiere: 'Physique', icone: 'pendule', sujet: 'Pendule simple', phrase: "L'effet de la longueur du fil sur la période d'oscillation." },
+  { id: 'cinetique', titre: 'Cinétique chimique', matiere: 'Chimie', icone: 'chrono', phrase: "L'effet de la température sur la vitesse d'une réaction." },
+  { id: 'dosage-acide-base', titre: 'Dosage acide-base', matiere: 'Chimie', icone: 'flacon', sujet: 'Dosage acide-base', phrase: "Trouver l'équivalence lors du dosage d'un acide par une base." },
+  { id: 'photosynthese', titre: 'Photosynthèse', matiere: 'SVT', icone: 'feuille', sujet: 'Photosynthèse', phrase: "L'effet de la lumière sur l'oxygène produit par une plante." }
+];
+const ficheCatalogue = id => CATALOGUE.find(f => f.id === id);
+const TITRE_INTROUVABLE = 'Page introuvable · LaboPoche';
+let cheminRendu = null;          // adresse de la page affichée
+let jetonNav = 0;                // change à chaque page : ignore un chargement devenu inutile
+let sortieAutorisee = false;     // l'élève a confirmé qu'il quitte le labo malgré ses mesures
+
+const cheminActuel = () => location.pathname.replace(/\/+$/, '') || '/';
+function cheminLabo(id) {
+  if (id !== 'ia') return '/labo/' + id;
+  const nom = cleCache(EXPERIENCES.ia.sujet).slice(PREFIXE_CACHE.length);
+  return ficheCatalogue(nom) ? '/labo/' + nom : '/labo/genere';
 }
+
+function naviguer(chemin, options) {
+  options = options || {};
+  if (chemin !== cheminActuel()) {
+    if (options.remplacer) history.replaceState({ interne: !!(history.state && history.state.interne) }, '', chemin);
+    else history.pushState({ interne: true }, '', chemin);
+  }
+  rendre(chemin, options);
+}
+
+function rendre(chemin, options) {
+  options = options || {};
+  jetonNav++;
+  basculerMenu(false); basculerMenuLabo(false);
+  cheminRendu = chemin;
+  const labo = chemin.match(/^\/labo\/([a-z-]+)$/);
+  if (labo) { rendreLabo(labo[1]); return; }
+  quitterLabo();
+  const page = PAGES[chemin];
+  afficherPage(page ? page.ecran : 'pageIntrouvable', page ? page.titre : TITRE_INTROUVABLE, options.focus);
+}
+
+function afficherPage(ecran, titre, focus) {
+  montrerEcran(ecran);
+  document.title = titre;
+  window.scrollTo(0, 0);
+  majLiensActifs();
+  if (focus) { const h = $(ecran).querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
+}
+
+async function rendreLabo(id) {
+  if (VERIFIEES.includes(id)) { ouvrirLabo(id, null, true); return; }
+  if (id === 'genere') {
+    // Une simulation générée n'existe qu'en mémoire : après un rechargement, elle a disparu
+    if (EXPERIENCES.ia && cheminLabo('ia') === '/labo/genere') ouvrirLabo('ia', null, true);
+    else { quitterLabo(); afficherPage('pageGenereAbsente', 'Simulation indisponible · LaboPoche'); }
+    return;
+  }
+  const fiche = ficheCatalogue(id);
+  if (!fiche) { quitterLabo(); afficherPage('pageIntrouvable', TITRE_INTROUVABLE); return; }
+  const jeton = jetonNav;
+  const def = await chargerSimulationPreparee(id);
+  if (jeton !== jetonNav) return;                 // l'élève est déjà parti ailleurs
+  if (def) { definirExperienceIA(def, fiche.sujet, false); ouvrirLabo('ia', def, true); }
+  else genererExperience(fiche.sujet);            // fichier injoignable : l'IA prend le relais
+}
+
+// Barre du laboratoire : titre, matière et type de l'expérience ouverte
+function majBarreLabo(id) {
+  const e = EXPERIENCES[id];
+  const fiche = ficheCatalogue(cheminLabo(id).slice('/labo/'.length));
+  const type = !e.genere ? 'verifiee' : (fiche && !e.regeneree ? 'preparee' : 'generee');
+  const TYPES = { verifiee: [ico('verifie'), 'Vérifiée'], preparee: ['', 'Préparée'], generee: [ico('etincelle'), "Générée par l'IA"] };
+  $('navMatiere').textContent = fiche ? fiche.matiere : '';
+  $('navMatiere').hidden = !fiche;
+  $('navType').className = 'badge-nav badge-' + type;
+  $('navType').innerHTML = TYPES[type][0] + TYPES[type][1];
+  if (type === 'preparee') $('badgeType').innerHTML = '<span class="badge-ia">' + ico('etincelle') + ' Simulation préparée : modèle pédagogique à vérifier avec ton professeur</span>';
+  if (fiche) document.title = fiche.titre + ' · LaboPoche';
+  cheminRendu = cheminActuel();
+  majLiensActifs();
+}
+
+function majLiensActifs() {
+  document.querySelectorAll('.nav-lien, .menu-liens a').forEach(a => {
+    if (a.getAttribute('href') === cheminRendu) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+
+// Liens internes : on change de page sans recharger
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin || url.hash || /^\/(api|simulations)\//.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) return;
+  e.preventDefault();
+  basculerMenu(false);
+  naviguer(url.pathname.replace(/\/+$/, '') || '/', { focus: true });
+});
+
+// Boutons retour du téléphone et du navigateur
+window.addEventListener('popstate', () => {
+  const chemin = cheminActuel();
+  if (chemin === cheminRendu) return;             // simple changement d'ancre
+  if (!sortieAutorisee && document.body.dataset.ecran === 'ecranLabo' && mesures.length) {
+    // On reste sur le labo le temps que l'élève confirme
+    history.pushState({ interne: true }, '', cheminRendu);
+    demanderSortie(() => { sortieAutorisee = true; history.back(); });
+    return;
+  }
+  sortieAutorisee = false;
+  rendre(chemin);
+});
+
+// Bouton « Retour » du laboratoire : page précédente, ou l'accueil si on est arrivé par un lien direct
+function retourLabo() {
+  demanderSortie(() => {
+    if (history.state && history.state.interne) { sortieAutorisee = true; history.back(); }
+    else naviguer('/', { remplacer: true });
+  });
+}
+function demanderSortie(suite) {
+  const d = $('dialogueSortie');
+  if (document.body.dataset.ecran !== 'ecranLabo' || !mesures.length || !d.showModal) { suite(); return; }
+  d.returnValue = '';
+  d.onclose = () => { if (d.returnValue === 'quitter') suite(); };
+  d.showModal();
+  $('btnRester').focus();
+}
+
+// Menu plein écran (téléphone) : bloque le défilement et garde le focus à l'intérieur
+let focusAvantMenu = null;
 function basculerMenu(ouvrir) {
-  const menu = $('menuMobile'), b = $('btnMenu');
+  const menu = $('menuMobile');
+  if (ouvrir === !menu.hidden) return;            // déjà dans l'état demandé
+  menu.hidden = !ouvrir;
+  $('btnMenu').setAttribute('aria-expanded', String(ouvrir));
+  document.body.classList.toggle('menu-ouvert', ouvrir);
+  if (ouvrir) { focusAvantMenu = document.activeElement; $('btnFermerMenu').focus(); }
+  else if (focusAvantMenu && document.contains(focusAvantMenu)) { focusAvantMenu.focus({ preventScroll: true }); focusAvantMenu = null; }
+}
+$('menuMobile').addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const elements = [...$('menuMobile').querySelectorAll('a, button')];
+  const premier = elements[0], dernier = elements[elements.length - 1];
+  if (e.shiftKey && document.activeElement === premier) { e.preventDefault(); dernier.focus(); }
+  else if (!e.shiftKey && document.activeElement === dernier) { e.preventDefault(); premier.focus(); }
+});
+matchMedia('(min-width: 960px)').addEventListener('change', ev => { if (ev.matches) basculerMenu(false); });
+
+// Menu « plus » du laboratoire (téléphone) : Mode classe et Aide
+function basculerMenuLabo(ouvrir) {
+  const menu = $('menuLabo');
   const etat = typeof ouvrir === 'boolean' ? ouvrir : menu.hidden;
   menu.hidden = !etat;
-  b.setAttribute('aria-expanded', String(etat));
-  b.setAttribute('aria-label', etat ? 'Fermer le menu' : 'Ouvrir le menu');
-  b.innerHTML = ico(etat ? 'fermer' : 'menu');
+  $('btnPlusLabo').setAttribute('aria-expanded', String(etat));
+  if (etat) menu.querySelector('button').focus();
 }
-// « Commencer » : place le curseur dans la barre de recherche
+document.addEventListener('click', e => { if (!$('menuLabo').hidden && !e.target.closest('.plus-labo')) basculerMenuLabo(false); });
+
+// « Commencer » : accueil, curseur dans la barre de recherche
 function commencer() {
-  const viser = () => { window.scrollTo({ top: 0, behavior: mouvementReduit() ? 'auto' : 'smooth' }); setTimeout(() => $('texteAccueil').focus({ preventScroll: true }), 250); };
-  if (document.body.dataset.ecran !== 'ecranAccueil') { allerAccueil(); setTimeout(viser, 350); } else viser();
+  naviguer('/');
+  setTimeout(() => $('texteAccueil').focus({ preventScroll: true }), 50);
+  return false;
+}
+function allerAuContenu() {
+  const h = document.querySelector('main > .ecran:not(.cache) h1, main > .ecran:not(.cache) h2');
+  if (h) { if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1'); h.focus(); } else $('contenu').focus();
 }
 // Pastilles « Essaie : » : remplit la barre puis lance la demande
 function essayer(texte, lancer) {
@@ -2034,26 +2365,34 @@ function essayer(texte, lancer) {
   lancer();
 }
 function decouvrirModeClasse() { ouvrirLabo('ohm'); basculerModeClasse(); }
-function ouvrirConfidentialite() {
-  const d = $('panneauConfidentialite');
-  if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+function ouvrirConfidentialite() { naviguer('/confidentialite'); }
+function ouvrirApropos() { naviguer('/a-propos'); }
+
+// Catalogue : cartes et filtre par matière
+function remplirCatalogue() {
+  $('grilleExp').innerHTML = CATALOGUE.map(f => {
+    const verifiee = VERIFIEES.includes(f.id);
+    return `<a class="exp" href="/labo/${f.id}" data-matiere="${f.matiere}">
+      <span class="exp-haut"><span class="exp-icone">${ico(f.icone)}</span><span class="badge-carte ${verifiee ? 'verifiee' : 'preparee'}">${verifiee ? ico('verifie') + ' Vérifiée' : 'Préparée'}</span></span>
+      <span class="exp-matiere">${f.matiere}</span>
+      <h2>${echap(f.titre)}</h2>
+      <p>${echap(f.phrase)}</p>
+      <span class="aller">Ouvrir ${ico('fleche-droite')}</span>
+    </a>`;
+  }).join('');
 }
-// Ombre de la barre seulement après défilement
-const majOmbreEntete = () => $('entete').classList.toggle('defile', window.scrollY > 4);
+function filtrerCatalogue(matiere) {
+  document.querySelectorAll('.filtre').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.matiere === matiere)));
+  let n = 0;
+  document.querySelectorAll('#grilleExp .exp').forEach(c => { c.hidden = !!matiere && c.dataset.matiere !== matiere; if (!c.hidden) n++; });
+  $('nbExperiences').textContent = n + (n > 1 ? ' expériences affichées' : ' expérience affichée');
+}
+
+// Barre : transparente en haut de l'accueil, ombre après défilement
+function majOmbreEntete() { $('entete').classList.toggle('defile', window.scrollY > 4); }
 window.addEventListener('scroll', majOmbreEntete, { passive: true });
-majOmbreEntete();
-// Titre de l'expérience recopié dans la barre de navigation
+// Titre de l'expérience recopié dans la barre du laboratoire
 new MutationObserver(() => { $('navTitre').textContent = $('titreTP').textContent; }).observe($('titreTP'), { childList: true, characterData: true, subtree: true });
-// Apparition douce des sections, une seule fois
-(function () {
-  const elements = document.querySelectorAll('.revele');
-  if (!('IntersectionObserver' in window) || mouvementReduit()) { elements.forEach(e => e.classList.add('visible')); return; }
-  const io = new IntersectionObserver(entrees => entrees.forEach(en => {
-    if (en.isIntersecting) { en.target.classList.add('visible'); io.unobserve(en.target); }
-  }), { threshold: 0.12 });
-  elements.forEach(e => io.observe(e));
-})();
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menuMobile').hidden) basculerMenu(false); });
 
 /* =========================================================
    12. DÉMARRAGE
@@ -2073,7 +2412,9 @@ $('texteAccueil').addEventListener('keydown', e => { if (e.key === 'Enter' && !e
 $('texteProf').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) parlerAuProf(); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if (visite) finirVisite();
+  if (!$('menuMobile').hidden) basculerMenu(false);
+  else if (!$('menuLabo').hidden) { basculerMenuLabo(false); $('btnPlusLabo').focus(); }
+  else if (visite) finirVisite();
   else if (document.body.classList.contains('mode-classe')) basculerModeClasse();
 });
 
@@ -2086,13 +2427,16 @@ majConnexion();
 // Les polices arrivent parfois après le premier dessin : on redessine
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (expCourante) dessiner(); });
 
-// Lien direct vers une expérience (ex : labopoche.vercel.app/#ohm)
+// Anciens liens (/#ohm, /#experiences...) : redirigés vers les nouvelles adresses
+const ANCIENNES_ANCRES = { experiences: '/experiences', comment: '/comment-ca-marche', enseignants: '/enseignants', apropos: '/a-propos', equipe: '/a-propos' };
 const ancre = location.hash.slice(1);
-if (EXPERIENCES[ancre]) {
-  history.replaceState(null, '', location.pathname);
-  history.pushState({ labo: ancre }, '', '#' + ancre);
-  ouvrirLabo(ancre, null, true);
-}
+if (cheminActuel() === '/' && VERIFIEES.includes(ancre)) history.replaceState(null, '', '/labo/' + ancre);
+else if (cheminActuel() === '/' && ANCIENNES_ANCRES[ancre]) history.replaceState(null, '', ANCIENNES_ANCRES[ancre]);
+
+// Première page affichée : celle de l'adresse
+remplirCatalogue();
+filtrerCatalogue('');
+rendre(cheminActuel());
 </script>
 </body>
 </html>
