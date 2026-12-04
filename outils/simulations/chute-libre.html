@@ -1,0 +1,125 @@
+<canvas id="sim" width="600" height="420" role="img" aria-label="Une bille lâchée d'une potence tombe le long d'une règle graduée, avec un chronomètre"></canvas>
+<div class="ecran"><span class="lcd" id="lcd">t = 0,00 s · v = 0,00 m/s</span><span class="note" id="note"></span></div>
+<div class="boutons">
+  <button class="principal" id="lancer">Lâcher la bille</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="recommencer">Recommencer</button>
+  <button id="ralenti" aria-pressed="false">Ralenti</button>
+</div>
+<div class="reglage"><div class="reglage-tete"><label for="h">Hauteur de chute h</label><output id="h_val"></output></div>
+  <input type="range" id="h" min="1" max="20" step="0.5" value="10"></div>
+<div class="reglage"><div class="reglage-tete"><label for="g">Intensité de la pesanteur g</label><output id="g_val"></output></div>
+  <input type="range" id="g" min="1" max="25" step="0.01" value="9.81"></div>
+<script>
+// Calcul d'origine (inchangé) : t = √(2h / g), v = g × t, arrondis au centième
+function calc(h, g) { var t = Math.sqrt((2 * h) / g); var v = g * t; return { t: Math.round(t * 100) / 100, v: Math.round(v * 100) / 100 }; }
+
+var ctx = LP.canvas('sim', 600, 420);
+var leg = LP.legendes('sim', 600, 420, [
+  { id: 'potence', nom: 'Potence', bande: 'bas', x: 89, cible: [89, 330],
+    quoi: "Support de laboratoire formé d'un pied et d'une tige verticale.",
+    role: "elle tient l'électroaimant qui retient la bille avant le lâcher." },
+  { id: 'bille', nom: 'Bille', bande: 'bas', x: 230, cible: [290, 74],
+    quoi: "Petite boule d'acier, assez dense pour que l'air la freine très peu.",
+    role: "c'est l'objet en chute libre : une fois lâchée, seul son poids agit sur elle." },
+  { id: 'regle', nom: 'Règle graduée', bande: 'bas', x: 377, cible: [377, 380],
+    quoi: "Règle qui permet de mesurer des longueurs.",
+    role: "elle indique la hauteur de chute, en mètres, depuis le point de départ de la bille." },
+  { id: 'chrono', nom: 'Chronomètre', bande: 'haut', x: 510, cible: [510, 40],
+    quoi: "Appareil qui mesure une durée.",
+    role: "il mesure le temps de chute, du lâcher jusqu'à l'arrivée au sol." },
+  { id: 'photo', nom: 'Chronophotographie', bande: 'haut', x: 200, cible: [278, 74], cache: true,
+    quoi: "Méthode qui enregistre la position d'un objet à intervalles de temps réguliers.",
+    role: "les positions de la bille s'écartent de plus en plus : sa vitesse augmente pendant la chute." }
+]);
+var Y0 = 74, YSOL = 372, XB = 290, RB = 12;   // départ et arrivée du centre de la bille
+var tau = 0, etat = 'pret';                   // temps écoulé depuis le lâcher ; 'pret' | 'chute' | 'fini'
+var lireH = LP.curseur('h', function (v) { return LP.fr(v, 1) + ' m'; }, recommencer);
+var lireG = LP.curseur('g', function (v) { return LP.fr(v, 2) + ' m/s²'; }, recommencer);
+var b = LP.boucle(function (dt) {
+  tau += dt;
+  if (tau >= Math.sqrt(2 * lireH() / lireG())) { etat = 'fini'; dessiner(); return false; }
+  dessiner();
+}, majBoutons);
+
+// Intervalle de la chronophotographie : entre 5 et 14 positions
+function intervalle(t) { var pas = [0.02, 0.05, 0.1, 0.2, 0.25, 0.5, 1]; for (var i = 0; i < pas.length; i++) if (t / pas[i] <= 14) return pas[i]; return 1; }
+function yBille(s, h, g) { return Y0 + Math.min(1, 0.5 * g * s * s / h) * (YSOL - Y0); }
+
+function dessiner() {
+  var h = lireH(), g = lireG(), res = calc(h, g), tChute = Math.sqrt(2 * h / g);
+  var s = etat === 'fini' ? tChute : tau;
+  ctx.clearRect(0, 0, 600, 420);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 420);
+  // Potence : socle, tige, bras et électroaimant
+  ctx.fillStyle = '#5B6272'; LP.arrondi(ctx, 30, 396, 120, 12, 4); ctx.fill();
+  ctx.fillStyle = '#9AA0AD'; ctx.fillRect(84, 30, 10, 368); ctx.fillRect(84, 30, 214, 9);
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, 272, 39, 36, 22, 4); ctx.fill();
+  ctx.fillStyle = '#B87333'; ctx.fillRect(278, 44, 24, 12);
+  // Règle graduée (0 en haut, au point de départ de la bille)
+  var xr = 360, graduation = h > 10 ? 2 : 1;
+  ctx.fillStyle = '#F3E3B5'; ctx.fillRect(xr, Y0 - 8, 34, YSOL - Y0 + 16);
+  ctx.strokeStyle = '#A89272'; ctx.lineWidth = 1; ctx.strokeRect(xr, Y0 - 8, 34, YSOL - Y0 + 16);
+  ctx.fillStyle = '#3D4452'; ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'left';
+  for (var m = 0; m <= h + 1e-9; m += graduation) {
+    var y = Y0 + m / h * (YSOL - Y0);
+    ctx.fillRect(xr, y - 0.75, 12, 1.5);
+    ctx.fillText(LP.fr(m, 0) + ' m', xr + 40, y + 4);
+  }
+  for (var k = 0; k <= h * 2 + 1e-9; k++) { var y2 = Y0 + k / 2 / h * (YSOL - Y0); ctx.fillRect(xr, y2 - 0.5, 6, 1); }
+  // Tapis de réception
+  ctx.fillStyle = '#D9DEEE'; LP.arrondi(ctx, 240, YSOL + RB, 100, 12, 4); ctx.fill();
+  // Chronophotographie : une position à intervalles réguliers
+  var pasT = intervalle(tChute);
+  ctx.strokeStyle = 'rgba(37, 99, 201, .55)'; ctx.fillStyle = 'rgba(37, 99, 201, .12)'; ctx.lineWidth = 1.5;
+  for (var n = 0; s > 0 && n * pasT < s - 1e-9; n++) {
+    var yp = yBille(n * pasT, h, g);
+    ctx.beginPath(); ctx.arc(XB, yp, RB, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(XB + RB + 4, yp); ctx.lineTo(xr, yp); ctx.stroke();
+  }
+  // Bille
+  var yb = yBille(s, h, g);
+  leg.placer('bille', { cible: [XB, yb] });
+  leg.placer('photo', pasT < s - 1e-9 ? { cache: false, cible: [XB - RB, yBille(pasT, h, g)] } : { cache: true });
+  var grad = ctx.createRadialGradient(XB - 4, yb - 4, 2, XB, yb, RB);
+  grad.addColorStop(0, '#E2E6EE'); grad.addColorStop(1, '#4A5266');
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(XB, yb, RB, 0, 2 * Math.PI); ctx.fill();
+  // Chronomètre
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, 440, 40, 140, 86, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, 450, 50, 120, 44, 6); ctx.fill();
+  var affT = etat === 'fini' ? res.t : s, affV = etat === 'fini' ? res.v : g * s;
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 24px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(LP.fr(affT, 2) + ' s', 510, 81);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '600 12px system-ui, sans-serif'; ctx.fillText('CHRONOMÈTRE', 510, 114);
+  // Repères
+  ctx.fillStyle = '#3D4452'; ctx.textAlign = 'left'; ctx.font = '600 14px system-ui, sans-serif';
+  ctx.fillText('g = ' + LP.fr(g, 2) + ' m/s²', 440, 160);
+  ctx.font = '13px system-ui, sans-serif'; ctx.fillStyle = '#5B6272';
+  ctx.fillText('Chronophotographie :', 440, 182);
+  ctx.fillText('une position toutes les ' + LP.fr(pasT, 2).replace(/,?0+$/, '') + ' s', 440, 200);
+  document.getElementById('lcd').textContent = 't = ' + LP.fr(affT, 2) + ' s · v = ' + LP.fr(affV, 2) + ' m/s';
+  document.getElementById('note').textContent = etat === 'fini' ? 'La bille a touché le sol.' : etat === 'chute' ? 'Chute en cours…' : 'Prêt : la bille est tenue par l\'électroaimant.';
+}
+
+function envoyer() {
+  var h = lireH(), g = lireG(), res = calc(h, g);
+  LP.envoyer({ 'Hauteur (m)': h, 'Gravité (m/s²)': g }, { 'Temps (s)': res.t, 'Vitesse (m/s)': res.v });
+}
+function majBoutons() {
+  var p = document.getElementById('pause');
+  p.disabled = etat !== 'chute';
+  p.textContent = b.enCours || etat !== 'chute' ? 'Pause' : 'Reprendre';
+}
+function recommencer() { b.pause(); tau = 0; etat = 'pret'; envoyer(); dessiner(); majBoutons(); }
+
+document.getElementById('lancer').onclick = function () {
+  if (etat === 'fini') { tau = 0; }
+  if (LP.reduit) { etat = 'fini'; dessiner(); majBoutons(); return; }
+  etat = 'chute';
+  b.lancer();
+};
+document.getElementById('pause').onclick = function () { if (b.enCours) b.pause(); else if (etat === 'chute') b.lancer(); };
+document.getElementById('recommencer').onclick = recommencer;
+document.getElementById('ralenti').onclick = function () { b.ralenti = !b.ralenti; this.setAttribute('aria-pressed', String(b.ralenti)); };
+recommencer();
+</script>
