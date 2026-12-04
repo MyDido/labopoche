@@ -1,0 +1,114 @@
+<canvas id="sim" width="600" height="400" role="img" aria-label="Une élodée éclairée par une lampe dégage des bulles de dioxygène recueillies dans une éprouvette"></canvas>
+<div class="ecran"><span class="lcd" id="lcd"></span><span class="note" id="note"></span></div>
+<div class="boutons">
+  <button class="principal" id="lancer">Lancer le recueil</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="recommencer">Recommencer</button>
+  <button id="ralenti" aria-pressed="false">Ralenti</button>
+</div>
+<div class="reglage"><div class="reglage-tete"><label for="intensite">Intensité lumineuse</label><output id="intensite_val"></output></div>
+  <input type="range" id="intensite" min="0" max="20000" step="500" value="5000"></div>
+<p class="note">Le chronomètre est accéléré : 1 seconde à l'écran = 1 minute d'expérience.</p>
+<script>
+// Calcul d'origine (inchangé) : O2 = 25 × I / (3000 + I), arrondi au dixième (mL/h)
+function o2(I) { return Math.round((25 * I / (3000 + I)) * 10) / 10; }
+
+var ctx = LP.canvas('sim', 600, 400);
+var lireI = LP.curseur('intensite', function (v) { return v + ' lux'; }, function () { rendre(); });
+var bulles = [], attente = 0, minutes = 0, recueil = false, recueilli = 0;   // recueilli : mL de dioxygène
+// Points d'où partent les bulles (feuilles de l'élodée)
+var DEPARTS = [[296, 318], [308, 300], [300, 282], [312, 268], [292, 262], [304, 246]];
+var b = LP.boucle(function (dt) {
+  var debit = o2(lireI());
+  // Rythme des bulles proportionnel au dioxygène produit : 0,35 bulle par seconde pour 1 mL/h
+  if (debit > 0) {
+    attente -= dt;
+    while (attente <= 0) { var d = DEPARTS[Math.floor(Math.random() * DEPARTS.length)]; bulles.push({ x: d[0], y: d[1], r: 2 + Math.random() * 1.6, o: Math.random() * 6 }); attente += 1 / (0.35 * debit); }
+  } else attente = 0;
+  for (var i = bulles.length - 1; i >= 0; i--) { bulles[i].y -= 70 * dt; bulles[i].o += dt * 5; if (bulles[i].y < 150) bulles.splice(i, 1); }
+  if (recueil) { minutes += dt; recueilli += debit * dt / 60; }   // 1 s = 1 min ; débit en mL par heure
+  rendre();
+}, majBoutons);
+
+function rendre() {
+  var I = lireI(), debit = o2(I);
+  dessiner(I, debit);
+  document.getElementById('lcd').textContent = 'I = ' + I + ' lux · O2 = ' + LP.fr(debit, 1) + ' mL/h';
+  document.getElementById('note').textContent = I === 0 ? 'Dans le noir, la plante ne fait plus de photosynthèse : aucune bulle.' : 'Recueilli : ' + LP.fr(recueilli, 2) + ' mL en ' + Math.floor(minutes) + ' min';
+  if (rendre.dernier !== I) { rendre.dernier = I; LP.envoyer({ 'Intensité (lux)': I }, { 'O2 dégagé (ml/h)': debit }); }
+}
+
+function dessiner(I, debit) {
+  var force = I / 20000;
+  ctx.clearRect(0, 0, 600, 400);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 400);
+  // Faisceau de la lampe
+  if (I > 0) {
+    var faisceau = ctx.createLinearGradient(130, 0, 300, 0);
+    faisceau.addColorStop(0, 'rgba(255, 220, 90, ' + (0.15 + 0.45 * force) + ')'); faisceau.addColorStop(1, 'rgba(255, 220, 90, 0)');
+    ctx.fillStyle = faisceau; ctx.beginPath(); ctx.moveTo(128, 150); ctx.lineTo(330, 90); ctx.lineTo(330, 380); ctx.lineTo(128, 196); ctx.closePath(); ctx.fill();
+  }
+  // Lampe de bureau
+  ctx.fillStyle = '#5B6272'; LP.arrondi(ctx, 30, 378, 90, 12, 4); ctx.fill();
+  ctx.strokeStyle = '#5B6272'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(70, 380); ctx.lineTo(70, 220); ctx.lineTo(100, 172); ctx.stroke();
+  ctx.fillStyle = '#2A3040'; ctx.beginPath(); ctx.moveTo(92, 140); ctx.lineTo(132, 146); ctx.lineTo(132, 200); ctx.lineTo(92, 206); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = I > 0 ? 'rgba(255, 214, 64, ' + (0.4 + 0.6 * force) + ')' : '#C9CEDD';
+  ctx.beginPath(); ctx.ellipse(132, 173, 6, 26, 0, 0, 2 * Math.PI); ctx.fill();
+  // Bécher d'eau
+  var KX = 210, KW = 190, KB = 384;
+  ctx.fillStyle = 'rgba(150, 200, 240, .35)'; ctx.fillRect(KX + 3, 160, KW - 6, KB - 163);
+  // Élodée
+  ctx.strokeStyle = '#2E7D32'; ctx.lineWidth = 3;
+  [[300, 380, 296, 250], [306, 380, 314, 262], [294, 380, 288, 276]].forEach(function (t) {
+    ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.quadraticCurveTo(t[0] + 8, (t[1] + t[3]) / 2, t[2], t[3]); ctx.stroke();
+    for (var k = 0; k < 7; k++) {
+      var y = t[1] - 16 - k * (t[1] - t[3] - 10) / 7, x = t[0] + (t[2] - t[0]) * (t[1] - y) / (t[1] - t[3]);
+      ctx.fillStyle = k % 2 ? '#43A047' : '#388E3C';
+      ctx.beginPath(); ctx.ellipse(x - 7, y, 8, 3, -0.5, 0, 2 * Math.PI); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(x + 7, y - 3, 8, 3, 0.5, 0, 2 * Math.PI); ctx.fill();
+    }
+  });
+  // Entonnoir renversé et éprouvette graduée qui recueille le gaz
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(250, 236); ctx.lineTo(290, 176); ctx.lineTo(290, 150); ctx.moveTo(350, 236); ctx.lineTo(310, 176); ctx.lineTo(310, 150); ctx.stroke();
+  var TX = 286, TW = 28, TH = 26, TB = 160;
+  ctx.fillStyle = 'rgba(150, 200, 240, .35)'; ctx.fillRect(TX, TH, TW, TB - TH);
+  var gaz = Math.min(1, recueilli / 5) * (TB - TH - 6);           // éprouvette graduée jusqu'à 5 mL
+  ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fillRect(TX + 1, TH + 1, TW - 2, gaz);
+  ctx.strokeStyle = '#5B6272'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(TX, TB); ctx.lineTo(TX, TH + 8); ctx.arc(TX + TW / 2, TH + 8, TW / 2, Math.PI, 0); ctx.lineTo(TX + TW, TB); ctx.stroke();
+  ctx.fillStyle = '#3D4452'; ctx.font = '600 10px system-ui, sans-serif'; ctx.textAlign = 'left';
+  for (var m = 0; m <= 5; m++) { var ym = TH + 1 + m / 5 * (TB - TH - 6); ctx.fillRect(TX + TW, ym - 0.5, 6, 1); ctx.fillText(m, TX + TW + 9, ym + 3); }
+  ctx.fillText('mL', TX + TW + 9, TH - 6);
+  // Bulles de dioxygène
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+  bulles.forEach(function (u) { var x = u.y < 236 ? 300 + (u.x - 300) * Math.max(0, (u.y - 176) / 60) * 0.5 : u.x + Math.sin(u.o) * 1.5; ctx.beginPath(); ctx.arc(x, u.y, u.r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); });
+  // Parois du bécher
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(KX - 6, 140); ctx.lineTo(KX, 146); ctx.lineTo(KX, KB); ctx.lineTo(KX + KW, KB); ctx.lineTo(KX + KW, 146); ctx.stroke();
+  // Appareils : luxmètre, chronomètre
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, 440, 30, 140, 74, 10); ctx.fill(); LP.arrondi(ctx, 440, 116, 140, 74, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, 450, 40, 120, 36, 6); ctx.fill(); LP.arrondi(ctx, 450, 126, 120, 36, 6); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 19px ui-monospace, Consolas, monospace';
+  ctx.fillText(I + ' lx', 510, 65); ctx.fillText(Math.floor(minutes) + ' min', 510, 151);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '600 10px system-ui, sans-serif'; ctx.fillText('LUXMÈTRE', 510, 94); ctx.fillText('CHRONOMÈTRE', 510, 180);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#3D4452'; ctx.font = '600 13px system-ui, sans-serif';
+  ctx.fillText('O2 : ' + LP.fr(debit, 1) + ' mL/h', 440, 214);
+  ctx.fillStyle = '#5B6272'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Bulles : dioxygène (O2)', 440, 234); ctx.fillText('Plante : élodée', 440, 252);
+}
+
+function majBoutons() {
+  document.getElementById('pause').disabled = !recueil && minutes === 0;
+  document.getElementById('pause').textContent = recueil ? 'Pause' : 'Reprendre';
+  document.getElementById('lancer').disabled = recueil;
+}
+document.getElementById('lancer').onclick = function () {
+  if (LP.reduit) { minutes = 60; recueilli = o2(lireI()); rendre(); return; }   // état final : une heure de recueil
+  recueil = true; majBoutons();
+};
+document.getElementById('pause').onclick = function () { recueil = !recueil; majBoutons(); };
+document.getElementById('recommencer').onclick = function () { recueil = false; minutes = 0; recueilli = 0; rendre(); majBoutons(); document.getElementById('pause').textContent = 'Pause'; };
+document.getElementById('ralenti').onclick = function () { b.ralenti = !b.ralenti; this.setAttribute('aria-pressed', String(b.ralenti)); };
+if (!LP.reduit) b.lancer();          // les bulles montent en permanence quand la lampe est allumée
+rendre(); majBoutons(); document.getElementById('pause').textContent = 'Pause';
+</script>
