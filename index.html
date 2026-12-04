@@ -464,7 +464,12 @@
   .menu-labo[hidden] { display: none; }
   .menu-labo button { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--encre); font-weight: 500; text-align: left; }
   .menu-labo button:hover { background: var(--fond); }
-  @media (max-width: 859px) { #navMatiere:not([hidden]) + #navType { display: none; } }
+  .type-court { display: none; }
+  @media (max-width: 859px) {
+    #navMatiere:not([hidden]) + #navType { display: none; }
+    .type-long { display: none; }
+    .type-court { display: inline; }
+  }
   @media (min-width: 641px) { .btn-retour { padding: 0 14px; } .btn-retour span { display: inline; } }
   @media (min-width: 860px) {
     #btnClasse, #btnAide { display: inline-flex; }
@@ -2255,7 +2260,7 @@ function majBarreLabo(id) {
   const e = EXPERIENCES[id];
   const fiche = ficheCatalogue(cheminLabo(id).slice('/labo/'.length));
   const type = !e.genere ? 'verifiee' : (fiche && !e.regeneree ? 'preparee' : 'generee');
-  const TYPES = { verifiee: [ico('verifie'), 'Vérifiée'], preparee: ['', 'Préparée'], generee: [ico('etincelle'), "Générée par l'IA"] };
+  const TYPES = { verifiee: [ico('verifie'), 'Vérifiée'], preparee: ['', 'Préparée'], generee: [ico('etincelle'), "<span class=\"type-long\">Générée par l'IA</span><span class=\"type-court\">IA</span>"] };
   $('navMatiere').textContent = fiche ? fiche.matiere : '';
   $('navMatiere').hidden = !fiche;
   $('navType').className = 'badge-nav badge-' + type;
