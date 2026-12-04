@@ -1,0 +1,93 @@
+<canvas id="sim" width="600" height="400" role="img" aria-label="Un pendule simple qui oscille, avec un compteur d'oscillations et un chronomètre"></canvas>
+<div class="ecran"><span class="lcd" id="lcd"></span><span class="note" id="note"></span></div>
+<div class="boutons">
+  <button class="principal" id="lancer">Lâcher le pendule</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="recommencer">Recommencer</button>
+  <button id="ralenti" aria-pressed="false">Ralenti</button>
+</div>
+<div class="reglage"><div class="reglage-tete"><label for="l">Longueur du fil L</label><output id="l_val"></output></div>
+  <input type="range" id="l" min="0.2" max="2.0" step="0.1" value="1.0"></div>
+<div class="reglage"><div class="reglage-tete"><label for="m">Masse m</label><output id="m_val"></output></div>
+  <input type="range" id="m" min="0.1" max="2.0" step="0.1" value="0.5"></div>
+<script>
+var g = 9.81;
+// Calcul d'origine (inchangé) : T = 2 × 3,1415 × √(L / g). La masse n'intervient pas.
+function periode(L) { return 2 * 3.1415 * Math.sqrt(L / g); }
+var AMPLITUDE = 0.5;                       // rad, comme dans la simulation d'origine
+
+var ctx = LP.canvas('sim', 600, 400);
+var temps = 0, lance = false;              // temps écoulé depuis le lâcher (s)
+var lireL = LP.curseur('l', function (v) { return LP.fr(v, 1) + ' m'; }, recommencer);
+var lireM = LP.curseur('m', function (v) { return LP.fr(v, 1) + ' kg'; }, recommencer);
+var b = LP.boucle(function (dt) { temps += dt; rendre(); }, majBoutons);
+
+function rendre() {
+  var L = lireL(), T = Math.round(periode(L) * 1000) / 1000;
+  var angle = lance && !LP.reduit ? AMPLITUDE * Math.cos(2 * 3.1415 / periode(L) * temps) : AMPLITUDE;
+  var oscillations = lance ? Math.floor(temps / periode(L) + 1e-9) : 0;
+  dessiner(L, angle, oscillations);
+  document.getElementById('lcd').textContent = 'T = ' + LP.fr(T, 3) + ' s';
+  document.getElementById('note').textContent = LP.reduit
+    ? 'Animation désactivée (mouvement réduit). La période est calculée.'
+    : oscillations + (oscillations > 1 ? ' oscillations' : ' oscillation') + ' en ' + LP.fr(temps, 2) + ' s';
+}
+
+function dessiner(L, angle, oscillations) {
+  var px = 150 * L, ox = 300, oy = 44;
+  var bx = ox + px * Math.sin(angle), by = oy + px * Math.cos(angle);
+  var rayon = 8 + 7 * Math.cbrt(lireM());
+  ctx.clearRect(0, 0, 600, 400);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 400);
+  // Potence
+  ctx.fillStyle = '#5B6272'; LP.arrondi(ctx, 30, 382, 120, 12, 4); ctx.fill();
+  ctx.fillStyle = '#9AA0AD'; ctx.fillRect(84, 22, 10, 362); ctx.fillRect(84, 22, 230, 9);
+  ctx.fillStyle = '#2A3040'; ctx.beginPath(); ctx.arc(ox, oy - 6, 6, 0, 2 * Math.PI); ctx.fill();
+  // Rapporteur et verticale
+  ctx.strokeStyle = '#D9DEEE'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy + px + 20); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = '#C9CEDD'; ctx.beginPath(); ctx.arc(ox, oy, 70, Math.PI / 2 - AMPLITUDE - 0.15, Math.PI / 2 + AMPLITUDE + 0.15); ctx.stroke();
+  ctx.fillStyle = '#8A909C'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  for (var d = -30; d <= 30; d += 10) {
+    var a = d * Math.PI / 180;
+    ctx.fillRect(ox + 70 * Math.sin(a) - 0.5, oy + 70 * Math.cos(a) - 4, 1, 8);
+    if (d % 30 === 0) ctx.fillText(Math.abs(d) + '°', ox + 86 * Math.sin(a), oy + 86 * Math.cos(a) + 4);
+  }
+  // Fil et masse
+  ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(bx, by); ctx.stroke();
+  var grad = ctx.createRadialGradient(bx - rayon / 3, by - rayon / 3, 2, bx, by, rayon);
+  grad.addColorStop(0, '#F9C889'); grad.addColorStop(1, '#C2410C');
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(bx, by, rayon, 0, 2 * Math.PI); ctx.fill();
+  // Chronomètre et compteur d'oscillations
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, 440, 40, 140, 132, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, 450, 50, 120, 40, 6); ctx.fill(); LP.arrondi(ctx, 450, 112, 120, 40, 6); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 22px ui-monospace, Consolas, monospace';
+  ctx.fillText(LP.fr(temps, 2) + ' s', 510, 78); ctx.fillText(String(oscillations), 510, 140);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '600 10px system-ui, sans-serif';
+  ctx.fillText('CHRONOMÈTRE', 510, 103); ctx.fillText('OSCILLATIONS', 510, 165);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#3D4452'; ctx.font = '600 13px system-ui, sans-serif';
+  ctx.fillText('L = ' + LP.fr(L, 1) + ' m', 440, 200); ctx.fillText('m = ' + LP.fr(lireM(), 1) + ' kg', 440, 220);
+  ctx.fillStyle = '#5B6272'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Lâché à 29° de la verticale', 440, 242);
+}
+
+function envoyer() {
+  var L = lireL();
+  LP.envoyer({ 'L (m)': L, 'm (kg)': lireM() }, { 'T (s)': Math.round(periode(L) * 1000) / 1000 });
+}
+function majBoutons() {
+  var p = document.getElementById('pause');
+  p.disabled = !lance; p.textContent = b.enCours || !lance ? 'Pause' : 'Reprendre';
+}
+function recommencer() { b.pause(); temps = 0; lance = false; envoyer(); rendre(); majBoutons(); }
+document.getElementById('lancer').onclick = function () {
+  if (LP.reduit) return;
+  if (!lance) { temps = 0; lance = true; }
+  b.lancer();
+};
+document.getElementById('pause').onclick = function () { if (b.enCours) b.pause(); else if (lance) b.lancer(); };
+document.getElementById('recommencer').onclick = recommencer;
+document.getElementById('ralenti').onclick = function () { b.ralenti = !b.ralenti; this.setAttribute('aria-pressed', String(b.ralenti)); };
+if (LP.reduit) document.getElementById('lancer').disabled = true;
+recommencer();
+</script>
