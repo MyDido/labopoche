@@ -426,8 +426,6 @@
   .nav-lien[aria-current=page] { color: var(--vert-fonce); font-weight: 600; }
   .nav-lien[aria-current=page]::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--orange); }
   .actions-site { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
-  .btn-commencer { min-height: 44px; padding: 0 16px; font-size: 14px; background: var(--orange); color: var(--encre); }
-  .btn-commencer:hover { background: #F59E3F; }
   @media (max-width: 400px) { .barre-site .nom { display: none; } }
 
   /* Menu plein écran sur téléphone */
@@ -481,7 +479,6 @@
     .barre-site { gap: 16px; }
     .nav-liens { display: flex; }
     .btn-menu { display: none; }
-    .btn-commencer { padding: 0 20px; font-size: 15px; }
     .menu-mobile { display: none !important; }
   }
   body.mode-classe { padding-top: 0; }
@@ -608,6 +605,8 @@
   .carte-confidentialite { max-width: 720px; padding: 24px; }
   .carte-confidentialite .liste-confidentialite { margin: 0; }
 
+  .btn-bascule[aria-pressed=true] { background: var(--vert-fonce); border-color: var(--vert-fonce); color: #fff; }
+
   /* Confirmation de sortie du laboratoire */
   dialog.panneau-petit { width: min(420px, calc(100% - 32px)); text-align: center; }
   .panneau-petit h2 { font-size: 20px; margin: 4px 0 20px; }
@@ -673,7 +672,9 @@
   <symbol id="i-flacon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.6 10a1.4 1.4 0 0 0 1.2 2h12.8a1.4 1.4 0 0 0 1.2-2L14 9V3"/><path d="M7 15h10"/></symbol>
   <symbol id="i-feuille" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1C9.6 14.4 12 13 13 12"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
-  <symbol id="i-bouclier"viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
+  <symbol id="i-ralenti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l-2 2"/><path d="M10 2h4"/></symbol>
+  <symbol id="i-bouclier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
 </svg>
 
 <a class="lien-evitement" href="#contenu" onclick="event.preventDefault(); allerAuContenu()">Aller au contenu</a>
@@ -693,7 +694,6 @@
         <a class="nav-lien" href="/a-propos">À propos</a>
       </nav>
       <div class="actions-site">
-        <a class="btn btn-commencer" href="/" onclick="return commencer()">Commencer</a>
         <button class="btn-entete btn-menu" id="btnMenu" onclick="basculerMenu(true)" aria-expanded="false" aria-controls="menuMobile" aria-label="Ouvrir le menu"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
       </div>
     </div>
@@ -1196,7 +1196,7 @@ function afficherAccueil() { naviguer('/'); }
 // En quittant le laboratoire : on arrête tout ce qui tourne et on ignore les réponses IA en retard
 function quitterLabo() {
   jetonTP++;
-  arreterAnimation(); arreterVoix(); finirVisite();
+  arreterAnimation(); arreterBoucle(); arreterVoix(); finirVisite();
   if (document.body.classList.contains('mode-classe')) basculerModeClasse();
 }
 
@@ -1316,6 +1316,7 @@ function construireSimulation() {
     html += '<div class="actions-sim"><button class="btn btn-secondaire" id="btnReaction" onclick="lancerReaction()"><svg class="ico" aria-hidden="true"><use href="#i-lecture"/></svg> Lancer la réaction (accéléré)</button>' +
             '<span class="note">Une mesure est prise toutes les 10 minutes.</span></div>';
   }
+  if (ANIMATIONS[expCourante]) html += boutonsAnimation();
   zone.innerHTML = html;
 
   e.curseurs.forEach(c => {
@@ -1331,6 +1332,7 @@ function construireSimulation() {
     sel.addEventListener('change', ev => { valeurs[e.choix.id] = ev.target.value; dessiner(); });
   }
   dessiner();
+  demarrerBoucle();
 }
 
 function basculerInfo(id, bouton) {
@@ -1350,6 +1352,13 @@ function dessiner() {
     curseur.setAttribute('aria-valuetext', fr(valeurs[c.id], decimales) + ' ' + c.unite);
   });
   if (e.choix) $('val_' + e.choix.id).textContent = '';
+  redessiner();
+}
+
+// Redessine seulement le canvas (appelé aussi à chaque image de l'animation)
+function redessiner() {
+  const e = EXPERIENCES[expCourante];
+  if (!e || e.genere) return;
   const calc = e.calcul(valeurs);
   const cv = $('canvasSim');
   const ctx = cv.getContext('2d');
@@ -1359,43 +1368,156 @@ function dessiner() {
   if (expCourante === 'refraction') dessinerRefraction(ctx, calc);
   if (expCourante === 'cinetique') dessinerCinetique(ctx, calc);
 }
+// L'afficheur sous le dessin n'est réécrit que s'il change
+function afficher(html) {
+  const a = $('afficheur');
+  if (a.dataset.html !== html || !a.firstChild) { a.innerHTML = html; a.dataset.html = html; }
+}
 
+/* ---------- Boucle d'animation des expériences vérifiées ----------
+   Elle ne calcule rien : chaque image redessine avec e.calcul(valeurs),
+   le même calcul que les mesures, le tableau et le graphique. */
+const ANIMATIONS = {
+  // Électrons : du pôle − vers le pôle +, à une vitesse proportionnelle à I (en mA)
+  ohm: dt => { decalageElectrons -= 0.5 * EXPERIENCES.ohm.calcul(valeurs).I * dt; }
+};
+const boucle = { id: null, actif: false, pause: false, ralenti: false, dernier: 0 };
+function demarrerBoucle() {
+  arreterBoucle();
+  if (!ANIMATIONS[expCourante]) return;
+  boucle.actif = true; boucle.pause = false; boucle.ralenti = false;
+  relancerBoucle();
+}
+function relancerBoucle() {
+  if (boucle.id || !boucle.actif || boucle.pause || document.hidden || mouvementReduit()) return;
+  boucle.dernier = performance.now();
+  boucle.id = requestAnimationFrame(imageSuivante);
+}
+function imageSuivante(maintenant) {
+  boucle.id = null;
+  if (!boucle.actif || boucle.pause) return;
+  const dt = Math.min(0.1, (maintenant - boucle.dernier) / 1000) * (boucle.ralenti ? 0.25 : 1);
+  boucle.dernier = maintenant;
+  const anim = ANIMATIONS[expCourante];
+  if (!anim || EXPERIENCES[expCourante].genere) { boucle.actif = false; return; }
+  anim(dt);
+  if ($('canvasSim').offsetParent) redessiner();   // onglet Expérience caché : on ne dessine pas
+  relancerBoucle();
+}
+function arreterBoucle() {
+  boucle.actif = false;
+  if (boucle.id) cancelAnimationFrame(boucle.id);
+  boucle.id = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { if (boucle.id) cancelAnimationFrame(boucle.id); boucle.id = null; }
+  else relancerBoucle();
+});
+function basculerPause() {
+  boucle.pause = !boucle.pause;
+  const b = $('btnPause');
+  if (b) b.innerHTML = boucle.pause ? ico('lecture') + ' Reprendre' : ico('pause') + ' Pause';
+  relancerBoucle();
+}
+function basculerRalenti() {
+  boucle.ralenti = !boucle.ralenti;
+  const b = $('btnRalenti');
+  if (b) b.setAttribute('aria-pressed', String(boucle.ralenti));
+}
+const boutonsAnimation = () => mouvementReduit() ? '' :
+  '<div class="actions-sim"><button class="btn btn-secondaire" id="btnPause" onclick="basculerPause()">' + ico('pause') + ' Pause</button>' +
+  '<button class="btn btn-contour btn-bascule" id="btnRalenti" aria-pressed="false" onclick="basculerRalenti()">' + ico('ralenti') + ' Ralenti</button></div>';
+
+// Points du contour rectangulaire du circuit, parcouru dans le sens des aiguilles d'une montre
+function pointCircuit(s, G, D, H, B) {
+  const l = D - G, h = B - H;
+  if (s < l) return [G + s, H];
+  if (s < l + h) return [D, H + s - l];
+  if (s < 2 * l + h) return [D - (s - l - h), B];
+  return [G, B - (s - 2 * l - h)];
+}
+// Appareil de mesure : boîtier sombre et écran à cristaux liquides
+function appareil(ctx, x, y, w, h, lettre, texte) {
+  ctx.fillStyle = '#2A3040'; arrondi(ctx, x, y, w, h, 8); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; arrondi(ctx, x + 6, y + 6, w - 12, h - 24, 4); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 16px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(texte, x + w / 2, y + 6 + (h - 24) / 2 + 6);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = police(700, 12); ctx.fillText(lettre, x + w / 2, y + h - 6);
+  ctx.textAlign = 'left';
+}
+function arrondi(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+let decalageElectrons = 0;
+// Code des couleurs : 2 chiffres significatifs, le multiplicateur, puis la tolérance (or)
+const COULEURS_CODE = ['#111', '#7A4A1E', '#C0392B', '#E67E22', '#F1C40F', '#27AE60', '#2563C9', '#8E44AD', '#95A5A6', '#FFFFFF'];
+function anneauxResistance(R) {
+  const m = Math.max(0, Math.floor(Math.log10(R)) - 1), chiffres = String(Math.round(R / Math.pow(10, m))).padStart(2, '0');
+  return [COULEURS_CODE[+chiffres[0]], COULEURS_CODE[+chiffres[1]], COULEURS_CODE[m], '#C9A227'];
+}
 function dessinerOhm(ctx, c) {
   const U = valeurs.U, R = valeurs.R;
-  ctx.lineWidth = 4; ctx.strokeStyle = ENCRE; ctx.lineJoin = 'round';
-  ctx.strokeRect(80, 60, 440, 200);
-  // Générateur (borne + en haut)
-  ctx.fillStyle = PAPIER; ctx.fillRect(60, 115, 40, 90);
-  ctx.fillStyle = ORANGE; ctx.fillRect(64, 125, 32, 70);
-  ctx.fillStyle = ENCRE; ctx.font = police(700, 22); ctx.textAlign = 'center';
-  ctx.fillText('+', 80, 150); ctx.fillText('−', 80, 186);
-  ctx.textAlign = 'left'; ctx.font = police(600, 22);
-  ctx.fillText('U = ' + fr(U, 1) + ' V', 112, 168);
-  // Résistance
-  ctx.fillStyle = PAPIER; ctx.fillRect(235, 44, 130, 32);
-  ctx.strokeRect(245, 46, 110, 28);
-  ctx.fillStyle = ENCRE; ctx.textAlign = 'center';
-  ctx.fillText('R = ' + R + ' Ω', 300, 108);
-  // Sens conventionnel du courant : il sort par la borne + du générateur
+  const G = 90, D = 510, H = 70, B = 270;            // contour du circuit
+  ctx.fillStyle = PAPIER; ctx.fillRect(0, 0, 600, 320);
+  // Fils de cuivre
+  ctx.lineWidth = 5; ctx.strokeStyle = '#B87333'; ctx.lineJoin = 'round';
+  ctx.strokeRect(G, H, D - G, B - H);
+  // Voltmètre branché en dérivation aux bornes de la résistance
+  ctx.lineWidth = 3; ctx.strokeStyle = '#8A909C';
+  ctx.beginPath(); ctx.moveTo(232, H); ctx.lineTo(232, 128); ctx.lineTo(252, 128);
+  ctx.moveTo(368, H); ctx.lineTo(368, 128); ctx.lineTo(348, 128); ctx.stroke();
+  // Électrons dans les fils (ils traversent tous les dipôles du circuit en série)
   if (c.I > 0) {
+    const L = 2 * ((D - G) + (B - H));
     ctx.fillStyle = BLEU;
-    ctx.beginPath(); ctx.moveTo(166, 50); ctx.lineTo(186, 60); ctx.lineTo(166, 70); ctx.closePath(); ctx.fill();
-    ctx.font = police(700, 20); ctx.fillText('I', 174, 40);
+    for (let s0 = 0; s0 < L; s0 += 31) {
+      const [x, y] = pointCircuit(((s0 + decalageElectrons) % L + L) % L, G, D, H, B);
+      ctx.beginPath(); ctx.arc(x, y, 3.4, 0, 2 * Math.PI); ctx.fill();
+    }
   }
+  // Générateur : borne + (rouge) en haut, borne − (noire) en bas
+  ctx.fillStyle = '#2A3040'; arrondi(ctx, 48, 122, 84, 96, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; arrondi(ctx, 56, 150, 68, 30, 4); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 16px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(fr(U, 1) + ' V', 90, 171);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = police(600, 11); ctx.fillText('GÉNÉRATEUR', 90, 196);
+  ctx.fillStyle = '#D62828'; ctx.beginPath(); ctx.arc(90, 130, 7, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(90, 210, 7, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = police(700, 12); ctx.fillText('+', 90, 134); ctx.fillText('−', 90, 214);
+  // Résistance (conducteur ohmique) avec ses anneaux de couleur
+  ctx.fillStyle = '#E9D8B4'; arrondi(ctx, 255, 58, 90, 24, 10); ctx.fill();
+  ctx.strokeStyle = '#A89272'; ctx.lineWidth = 1.5; ctx.stroke();
+  anneauxResistance(R).forEach((coul, i) => { ctx.fillStyle = coul; ctx.fillRect(272 + i * 16, 59, 7, 22); });
+  ctx.fillStyle = ENCRE; ctx.font = police(600, 18); ctx.fillText('R = ' + R + ' Ω', 300, 46);
+  // Sens conventionnel du courant (il sort par la borne +) et sens des électrons
+  if (c.I > 0) {
+    ctx.fillStyle = '#D62828';
+    ctx.beginPath(); ctx.moveTo(150, 58); ctx.lineTo(168, 70); ctx.lineTo(150, 82); ctx.closePath(); ctx.fill();
+    ctx.font = police(700, 18); ctx.fillText('I', 158, 48);
+  }
+  // Voltmètre et ampèremètre
+  appareil(ctx, 252, 102, 96, 56, 'V', fr(U, 2) + ' V');
+  appareil(ctx, 462, 140, 96, 60, 'A', fr(c.I, 1) + ' mA');
   // Lampe témoin : son éclat suit la puissance électrique P = U² / R
   const eclat = Math.min(1, U * U / R / 3);
   if (eclat > 0.05) {
-    ctx.beginPath(); ctx.arc(420, 260, 22 + 18 * eclat, 0, 2 * Math.PI);
-    ctx.fillStyle = `rgba(255, 210, 0, ${0.2 * eclat})`; ctx.fill();
+    const halo = ctx.createRadialGradient(300, 242, 4, 300, 242, 30 + 40 * eclat);
+    halo.addColorStop(0, `rgba(255, 214, 64, ${0.7 * eclat})`); halo.addColorStop(1, 'rgba(255, 214, 64, 0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(300, 242, 30 + 40 * eclat, 0, 2 * Math.PI); ctx.fill();
   }
-  ctx.beginPath(); ctx.arc(420, 260, 22, 0, 2 * Math.PI);
-  ctx.fillStyle = `rgba(255, ${200 + 55 * eclat}, 0, ${0.15 + 0.85 * eclat})`; ctx.fill(); ctx.stroke();
-  // Ampèremètre
-  ctx.beginPath(); ctx.arc(520, 160, 28, 0, 2 * Math.PI);
-  ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = ENCRE; ctx.font = police(700, 24); ctx.fillText('A', 520, 169);
-  ctx.textAlign = 'left';
-  $('afficheur').innerHTML = `<span class="afficheur">I = ${fr(c.I, 1)} mA</span><span class="note">soit ${fr(c.I / 1000, 3)} A, lu sur l'ampèremètre</span>`;
+  ctx.beginPath(); ctx.arc(300, 240, 20, 0, 2 * Math.PI);
+  ctx.fillStyle = `rgba(255, ${225 + 30 * eclat}, ${150 - 100 * eclat}, ${0.25 + 0.75 * eclat})`; ctx.fill();
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = eclat > 0.05 ? '#E8792B' : '#5B6272'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(293, 256); ctx.lineTo(293, 238); ctx.lineTo(297, 232); ctx.lineTo(301, 238); ctx.lineTo(305, 232); ctx.lineTo(307, 238); ctx.lineTo(307, 256); ctx.stroke();
+  ctx.fillStyle = '#9AA0AD'; ctx.fillRect(286, 258, 28, 18);
+  // Légende
+  ctx.fillStyle = BLEU; ctx.beginPath(); ctx.arc(102, 300, 4, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#3D4452'; ctx.font = police(500, 14); ctx.textAlign = 'left';
+  ctx.fillText('électrons (ils vont du pôle − vers le pôle +)', 112, 305);
+  afficher(`<span class="afficheur">I = ${fr(c.I, 1)} mA</span><span class="note">soit ${fr(c.I / 1000, 3)} A, lu sur l'ampèremètre</span>`);
 }
 
 function dessinerRefraction(ctx, c) {
@@ -2121,6 +2243,7 @@ function remplacerIframe(srcdoc) {
 }
 
 function construireSimulationIA(html) {
+  arreterBoucle();
   clearTimeout(surveillanceSim);
   etatSim = null; etatRecu = false;
   $('canvasSim').classList.add('cache');
