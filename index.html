@@ -607,6 +607,9 @@
 
   .btn-bascule[aria-pressed=true] { background: var(--vert-fonce); border-color: var(--vert-fonce); color: #fff; }
 
+  .sim-chargement { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0 4px; color: var(--doux); font-size: 15px; }
+  .sim-chargement p { margin: 0 0 6px; }
+
   /* Confirmation de sortie du laboratoire */
   dialog.panneau-petit { width: min(420px, calc(100% - 32px)); text-align: center; }
   .panneau-petit h2 { font-size: 20px; margin: 4px 0 20px; }
@@ -936,6 +939,7 @@
       <div class="carte" id="carteSim">
         <canvas class="sim" id="canvasSim" width="600" height="320" role="img" aria-label="Dessin de la simulation"></canvas>
         <iframe id="simIA" class="sim-ia cache" sandbox="allow-scripts" title="Simulation générée par l'IA"></iframe>
+        <div id="simChargement" class="sim-chargement cache" role="status"><p>Préparation de l'expérience…</p><div class="barre-progres"><span></span></div></div>
         <div id="simEchec" class="cache"></div>
         <div class="zone-afficheur" id="afficheur"></div>
         <div id="controles"></div>
@@ -1071,6 +1075,9 @@ let animCinetique = null;
 let etatSim = null;              // dernier état envoyé par une simulation générée par l'IA
 let etatRecu = false;
 let surveillanceSim = null;
+let simAffichee = false;         // la simulation générée a affiché quelque chose
+let curseursSim = [];            // curseurs déclarés par la simulation générée (pour le professeur)
+let minuteurChargement = null;
 let generation = null;           // génération en cours : { sujet }
 const VERIFIEES = ['ohm', 'refraction', 'cinetique'];
 let jetonTP = 0;                 // change à chaque TP : ignore les réponses IA d'un TP qu'on a quitté
@@ -1859,6 +1866,32 @@ async function comprendre() {
 }
 
 // B. Le professeur de TP
+// Ce qui est déjà présent dans chaque montage et ce que l'élève peut faire (le prof ne propose rien d'autre)
+const MONTAGES = {
+  ohm: "Circuit en série déjà monté : un générateur de tension réglable, une seule résistance (conducteur ohmique) réglable, une lampe témoin, un ampèremètre en série et un voltmètre aux bornes de la résistance. L'élève règle U et R, puis lit l'intensité I. On ne peut pas ajouter de dipôle.",
+  refraction: "Une source laser envoie un rayon sur la surface qui sépare deux milieux, avec un rapporteur gradué. L'élève choisit le couple de milieux dans la liste et règle l'angle d'incidence ; il lit l'angle de réfraction ou observe la réflexion totale.",
+  cinetique: "Bécher sur un agitateur magnétique chauffant, avec un thermomètre et un conductimètre. L'élève règle la température, la concentration initiale et le temps écoulé, ou lance la réaction accélérée (une mesure automatique toutes les 10 minutes).",
+  'chute-libre': "Une bille tenue par un électroaimant en haut d'une potence, une règle graduée et un chronomètre, sans frottement de l'air. L'élève règle la hauteur de chute et g, puis lâche la bille ; il lit le temps de chute et la vitesse à l'arrivée.",
+  'pendule-simple': "Un pendule (fil et masse) accroché à une potence, toujours lâché à environ 29 degrés, avec un chronomètre et un compteur d'oscillations. L'élève règle la longueur du fil et la masse, puis lâche le pendule ; il lit la période T. L'angle de départ et g ne sont pas réglables.",
+  'poussee-archimede': "Un objet cylindrique suspendu à un dynamomètre, au-dessus d'un bécher de liquide. L'élève règle la masse volumique et le volume de l'objet, choisit le liquide dans la liste et règle la profondeur d'immersion ; il lit le poids apparent sur le dynamomètre et la poussée.",
+  'dosage-acide-base': "Une burette de soude à 0,1 mol/L au-dessus d'un bécher contenant 10 mL d'acide chlorhydrique à 0,1 mol/L, avec du bleu de bromothymol, un agitateur magnétique et un pH-mètre. L'élève ouvre ou ferme le robinet, ou règle directement le volume de soude versé ; il lit le pH et la couleur de l'indicateur. Les concentrations et le volume d'acide ne sont pas réglables.",
+  photosynthese: "Une élodée dans un bécher d'eau, éclairée par une lampe, avec une éprouvette qui recueille le dioxygène, un luxmètre et un chronomètre accéléré. L'élève règle seulement l'intensité lumineuse ; il lit le débit de dioxygène et voit les bulles. La température et le dioxyde de carbone ne sont pas réglables.",
+  'circuits-en-derivation': "Circuit déjà monté : un générateur de 12 V (tension fixe) et deux branches en dérivation, chacune avec une lampe de résistance réglable (R1 et R2) et son ampèremètre, plus un ampèremètre dans la branche principale. L'élève règle R1 et R2 et lit les intensités. Les deux lampes sont déjà branchées : on ne peut ni ajouter ni retirer de branche, ni changer la tension."
+};
+function listeCurseurs() {
+  const e = EXPERIENCES[expCourante];
+  if (e.genere) return curseursSim;
+  const liste = e.curseurs.map(c => ({ nom: c.nom, unite: c.unite, min: c.min, max: c.max, pas: c.pas }));
+  if (e.choix) liste.unshift({ nom: e.choix.nom, options: e.choix.options.map(o => o[1]) });
+  return liste;
+}
+function descriptionMontage() {
+  const e = EXPERIENCES[expCourante];
+  if (!e.genere) return MONTAGES[expCourante];
+  const id = cheminLabo('ia').slice('/labo/'.length);
+  if (MONTAGES[id] && !e.regeneree) return MONTAGES[id];
+  return "Simulation créée par l'IA : " + (e.objectif || e.titre) + " L'élève ne peut agir que sur les curseurs listés.";
+}
 function parlerAuProf() {
   if (profOccupe) return;
   const champ = $('texteProf');
@@ -1874,7 +1907,9 @@ function parlerAuProf() {
     prediction_faite: true,
     valeurs_curseurs: EXPERIENCES[expCourante].genere ? (etatSim ? etatSim.valeurs : {}) : { ...valeurs },
     resultat_actuel: EXPERIENCES[expCourante].genere ? (etatSim ? etatSim.mesures : {}) : EXPERIENCES[expCourante].calcul(valeurs),
-    mesures: mesures.map(m => m.ligne)
+    mesures: mesures.map(m => m.ligne),
+    curseurs: listeCurseurs(),
+    montage: descriptionMontage()
   };
   predictionFaite = true; majEtapes();
   envoyerAuProf(texte, contexte);
@@ -2321,12 +2356,43 @@ function afficherErreurGeneration(message) {
 function reessayerGeneration() { if (generation) genererExperience(generation.sujet, { force: true }); }
 function annulerGeneration() { generation = null; afficherAccueil(); }
 
-// Ajoute à la simulation une barrière de sécurité (aucun accès réseau) et un rapport d'erreurs
+// Ajoute à la simulation une barrière de sécurité (aucun accès réseau), un rapport d'erreurs,
+// sa hauteur (et si elle affiche quelque chose), et la liste de ses curseurs pour le professeur
+const SCRIPT_GARDE = String(function () {
+  window.onerror = function (m) { parent.postMessage({ type: 'labopoche-erreur', message: String(m) }, '*'); };
+  function lpH() {
+    var b = document.body;
+    if (b) parent.postMessage({ type: 'labopoche-hauteur', h: Math.ceil(b.getBoundingClientRect().height + 30), contenu: !!(b.querySelector('canvas,svg,input,select,button,img') || b.innerText.trim().length > 20) }, '*');
+  }
+  // Texte placé juste avant un curseur sans étiquette (ex : « Hauteur : 10 m »)
+  function texteAvant(e) {
+    var t = '', n = e.previousSibling;
+    while (n && t.length < 80) {
+      if (n.nodeType === 1 && /^(INPUT|SELECT)$/.test(n.tagName)) break;
+      if (n.nodeType === 3 || (n.nodeType === 1 && !/^(SCRIPT|STYLE|CANVAS|SVG)$/i.test(n.tagName))) t = n.textContent + ' ' + t;
+      n = n.previousSibling;
+    }
+    return t.trim();
+  }
+  function lpC() {
+    try {
+      var liste = [];
+      document.querySelectorAll('input[type=range],select').forEach(function (e) {
+        var lab = e.id ? document.querySelector('label[for="' + e.id + '"]') : null;
+        lab = lab || e.closest('label');
+        var nom = (lab ? lab.textContent : (e.getAttribute('aria-label') || texteAvant(e) || e.id || '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (e.tagName === 'SELECT') { liste.push({ nom: nom, options: [].map.call(e.options, function (o) { return o.text; }) }); return; }
+        var sortie = e.id ? document.getElementById(e.id + '_val') : null;
+        liste.push({ nom: nom, unite: sortie ? sortie.textContent.replace(/^[\s\d.,+\-]+/, '').trim() : '', min: parseFloat(e.min), max: parseFloat(e.max), pas: e.step === 'any' ? null : parseFloat(e.step || '1') });
+      });
+      parent.postMessage({ type: 'labopoche-curseurs', curseurs: liste }, '*');
+    } catch (err) { /* sans gravité : le prof aura seulement moins d'informations */ }
+  }
+  addEventListener('load', function () { lpH(); lpC(); if (window.ResizeObserver) new ResizeObserver(lpH).observe(document.body); });
+});
 function preparerHTML(html) {
   const garde = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:">' +
-    '<scr' + 'ipt>window.onerror=function(m){parent.postMessage({type:"labopoche-erreur",message:String(m)},"*")};' +
-    'function lpH(){var b=document.body;if(b)parent.postMessage({type:"labopoche-hauteur",h:Math.ceil(b.getBoundingClientRect().height+30)},"*")}' +
-    'addEventListener("load",function(){lpH();if(window.ResizeObserver)new ResizeObserver(lpH).observe(document.body)});</scr' + 'ipt>';
+    '<scr' + 'ipt>(' + SCRIPT_GARDE + ')();</scr' + 'ipt>';
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + garde);
   if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, m => m + '<head>' + garde + '</head>');
   return garde + html;
@@ -2352,13 +2418,24 @@ function construireSimulationIA(html) {
   const f = remplacerIframe(preparerHTML(html));
   f.classList.remove('cache');
   f.style.height = '420px';
-  // Rien reçu après 6 s : la simulation est considérée comme en panne
-  surveillanceSim = setTimeout(() => { if (!etatRecu) echecSimulation('aucun état reçu'); }, 6000);
+  simAffichee = false; curseursSim = [];
+  // « Préparation de l'expérience… » si elle ne démarre pas tout de suite (téléphones lents)
+  clearTimeout(minuteurChargement);
+  minuteurChargement = setTimeout(() => { if (!etatRecu) $('simChargement').classList.remove('cache'); }, 400);
+  // Après 15 s sans mesure : en panne seulement si elle n'affiche rien (une erreur signalée arrête tout de suite)
+  surveillanceSim = setTimeout(() => {
+    if (etatRecu) return;
+    masquerChargement();
+    if (!simAffichee) echecSimulation('rien affiché après 15 s');
+    else console.warn("La simulation est affichée mais n'envoie pas encore de mesures.");
+  }, 15000);
 }
+function masquerChargement() { clearTimeout(minuteurChargement); $('simChargement').classList.add('cache'); }
 
 function echecSimulation(raison) {
   console.error('Simulation IA en panne :', raison);
   clearTimeout(surveillanceSim);
+  masquerChargement();
   const e = EXPERIENCES.ia;
   if (!e || expCourante !== 'ia') return;
   oublierCache(cleCache(e.sujet));
@@ -2367,6 +2444,14 @@ function echecSimulation(raison) {
   const zone = $('simEchec');
   zone.innerHTML = '<p class="alerte">Cette simulation n\'a pas pu démarrer.</p><div class="ligne-actions"><button class="btn" onclick="genererExperience(EXPERIENCES.ia.sujet, { force: true })">' + ico('recommencer') + ' Réessayer</button></div>';
   zone.classList.remove('cache');
+}
+
+function nettoyerCurseurs(liste) {
+  const texte = (x, n) => typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : '';
+  const nombre = x => typeof x === 'number' && isFinite(x) ? x : null;
+  return (Array.isArray(liste) ? liste : []).slice(0, 8).filter(c => c && typeof c === 'object').map(c => Array.isArray(c.options)
+    ? { nom: texte(c.nom, 60), options: c.options.slice(0, 8).map(o => texte(o, 40)) }
+    : { nom: texte(c.nom, 60), unite: texte(c.unite, 16), min: nombre(c.min), max: nombre(c.max), pas: nombre(c.pas) }).filter(c => c.nom);
 }
 
 function nettoyerEtat(d) {
@@ -2385,8 +2470,11 @@ window.addEventListener('message', ev => {
   if (!d || typeof d !== 'object') return;
   if (d.type === 'labopoche-etat') {
     etatSim = nettoyerEtat(d);
-    if (!etatRecu) { etatRecu = true; clearTimeout(surveillanceSim); }
+    if (!etatRecu) { etatRecu = true; clearTimeout(surveillanceSim); masquerChargement(); }
+  } else if (d.type === 'labopoche-curseurs') {
+    curseursSim = nettoyerCurseurs(d.curseurs);
   } else if (d.type === 'labopoche-hauteur') {
+    if (d.contenu) simAffichee = true;
     const h = Number(d.h);
     if (isFinite(h)) f.style.height = Math.max(260, Math.min(1600, h)) + 'px';
   } else if (d.type === 'labopoche-erreur') {
