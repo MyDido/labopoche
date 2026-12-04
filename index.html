@@ -1382,6 +1382,11 @@ function afficher(html) {
 const ANIMATIONS = {
   // Électrons : du pôle − vers le pôle +, à une vitesse proportionnelle à I (en mA)
   ohm: dt => { decalageElectrons -= 0.5 * EXPERIENCES.ohm.calcul(valeurs).I * dt; },
+  // Agitateur et ions en mouvement ; la réaction accélérée avance d'une minute toutes les 0,08 s
+  cinetique: dt => {
+    tempsAgitation += dt;
+    if (animCinetique) { resteReaction -= dt; while (animCinetique && resteReaction <= 0) { pasReaction(); resteReaction += 0.08; } }
+  },
   // Faisceau laser : renvoie false quand il est complet (la boucle s'arrête)
   refraction: dt => {
     const c = EXPERIENCES.refraction.calcul(valeurs);
@@ -1625,46 +1630,82 @@ function dessinerRefraction(ctx, c) {
   return fait1 >= 1 && (c.totale ? faitR >= 1 : fait2 >= 1 && faitR >= 1);
 }
 
+let tempsAgitation = 0;          // horloge de l'agitateur et du mouvement des ions (s)
+let resteReaction = 0;           // temps avant la prochaine minute de réaction (s)
 function dessinerCinetique(ctx, c) {
-  // Bécher
-  ctx.strokeStyle = ENCRE; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(60, 60); ctx.lineTo(60, 280); ctx.lineTo(240, 280); ctx.lineTo(240, 60); ctx.stroke();
   const avancement = c.sigma / (1000 * valeurs.C);
+  ctx.fillStyle = PAPIER; ctx.fillRect(0, 0, 600, 320);
+  // Agitateur magnétique chauffant
+  ctx.fillStyle = '#2A3040'; arrondi(ctx, 40, 278, 240, 34, 8); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; arrondi(ctx, 52, 286, 60, 18, 3); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 12px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(valeurs.T + ' °C', 82, 299);
+  ctx.fillStyle = '#9AA0AD'; ctx.beginPath(); ctx.arc(236, 295, 8, 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.arc(262, 295, 8, 0, 2 * Math.PI); ctx.fill();
+  // Solution : sa couleur change avec l'avancement
+  const BX = 70, BW = 180, BB = 276, NIV = 140;
   ctx.fillStyle = `rgb(${200 - 60 * avancement}, ${225 - 40 * avancement}, 250)`;
-  ctx.fillRect(62, 120, 176, 158);
-  // Ions qui apparaissent au fil de la réaction
-  ctx.fillStyle = BLEU;
+  ctx.fillRect(BX + 3, NIV, BW - 6, BB - NIV - 3);
+  // Ions formés par la réaction (H3O+ et Cl−), entraînés par l'agitation
   const nb = Math.round(40 * avancement);
   for (let i = 0; i < nb; i++) {
-    const x = 75 + (i * 37) % 150, y = 135 + (i * 53) % 130;
-    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fill();
+    const r = 18 + (i * 37) % 62, phase = i * 2.4, vitesse = 0.6 + (i % 5) * 0.12;
+    const x = 160 + r * Math.cos(phase + tempsAgitation * vitesse), y = 160 + (i * 53) % 100 + 4 * Math.sin(phase * 1.7 + tempsAgitation * 2);
+    ctx.fillStyle = i % 2 ? '#2563C9' : '#E8792B';
+    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = police(700, 8); ctx.fillText(i % 2 ? '+' : '−', x, y + 3);
   }
-  ctx.fillStyle = ENCRE; ctx.font = police(600, 20);
-  ctx.fillText('T = ' + valeurs.T + ' °C', 70, 104);
-  // Conductimètre
-  ctx.fillStyle = ENCRE; ctx.fillRect(300, 100, 250, 110);
-  ctx.fillStyle = '#7CFFB2'; ctx.font = 'bold 30px ui-monospace, Consolas, monospace';
-  ctx.fillText(fr(c.sigma, 1) + ' u.a.', 320, 155);
-  ctx.font = '15px ui-monospace, Consolas, monospace'; ctx.fillText('conductimètre', 320, 190);
-  ctx.strokeStyle = ENCRE; ctx.beginPath(); ctx.moveTo(200, 130); ctx.lineTo(300, 155); ctx.stroke();
-  $('afficheur').innerHTML = `<span class="afficheur">t = ${valeurs.t} min · σ = ${fr(c.sigma, 1)} u.a.</span>`;
+  // Barreau aimanté qui tourne
+  const lb = 20 * Math.abs(Math.cos(tempsAgitation * 8)) + 5;
+  ctx.fillStyle = '#F4F4F4'; arrondi(ctx, 160 - lb, BB - 13, 2 * lb, 7, 3); ctx.fill();
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 1; ctx.stroke();
+  // Bécher
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(BX - 6, 96); ctx.lineTo(BX, 102); ctx.lineTo(BX, BB); ctx.lineTo(BX + BW, BB); ctx.lineTo(BX + BW, 102); ctx.stroke();
+  // Thermomètre (échelle 10 à 50 °C)
+  const TX = 96, haut = 40, bas = 250;
+  const yT = bas - 14 - (valeurs.T - 10) / 40 * (bas - 14 - haut - 10);
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; arrondi(ctx, TX - 6, haut, 12, bas - haut, 6); ctx.fill();
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#D62828'; ctx.fillRect(TX - 2.5, yT, 5, bas - yT); ctx.beginPath(); ctx.arc(TX, bas, 8, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#3D4452'; ctx.font = police(600, 10); ctx.textAlign = 'right';
+  for (let d = 10; d <= 50; d += 10) { const y = bas - 14 - (d - 10) / 40 * (bas - 14 - haut - 10); ctx.fillRect(TX - 10, y - 0.5, 4, 1); ctx.fillText(d, TX - 12, y + 3); }
+  // Sonde du conductimètre et câble
+  ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(224, 60); ctx.lineTo(224, 240); ctx.stroke();
+  ctx.fillStyle = '#9AA0AD'; ctx.fillRect(219, 230, 10, 16);
+  ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(224, 60); ctx.bezierCurveTo(224, 20, 330, 30, 340, 96); ctx.stroke();
+  // Conductimètre et chronomètre
+  appareil(ctx, 320, 96, 250, 84, 'CONDUCTIMÈTRE', fr(c.sigma, 1) + ' u.a.');
+  appareil(ctx, 320, 196, 120, 60, 'TEMPS', valeurs.t + ' min');
+  ctx.fillStyle = '#3D4452'; ctx.font = police(600, 13); ctx.textAlign = 'left';
+  ctx.fillText('T = ' + valeurs.T + ' °C', 456, 214);
+  ctx.fillText('C = ' + fr(valeurs.C, 2) + ' mol/L', 456, 234);
+  ctx.fillStyle = '#5B6272'; ctx.font = police(500, 12);
+  ctx.fillText('ions : ', 330, 286); ctx.fillStyle = '#E8792B'; ctx.beginPath(); ctx.arc(372, 282, 4.5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#5B6272'; ctx.fillText('Cl−', 380, 286); ctx.fillStyle = '#2563C9'; ctx.beginPath(); ctx.arc(414, 282, 4.5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#5B6272'; ctx.fillText('H3O+', 422, 286);
+  afficher(`<span class="afficheur">t = ${valeurs.t} min · σ = ${fr(c.sigma, 1)} u.a.</span>`);
 }
 
+// Réaction accélérée : une minute de réaction toutes les 0,08 s (0,32 s au ralenti), une mesure toutes les 10 minutes
 function lancerReaction() {
   if (animCinetique) { arreterAnimation(); return; }
   valeurs.t = 0; $('cur_t').value = 0; dessiner();
   mesurer(true);
+  if (mouvementReduit()) { while (valeurs.t < 120) pasReaction(); return; }   // état final directement
+  animCinetique = true; resteReaction = 0.08;
   $('btnReaction').innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg> Arrêter la réaction';
-  animCinetique = setInterval(() => {
-    valeurs.t += 1;
-    $('cur_t').value = valeurs.t;
-    dessiner();
-    if (valeurs.t % 10 === 0) mesurer(true);
-    if (valeurs.t >= 120) arreterAnimation();
-  }, 80);
+  if (boucle.pause) basculerPause();
+  if (!boucle.actif) demarrerBoucle(true);
+}
+function pasReaction() {
+  valeurs.t += 1;
+  $('cur_t').value = valeurs.t;
+  dessiner();
+  if (valeurs.t % 10 === 0) mesurer(true);
+  if (valeurs.t >= 120) arreterAnimation();
 }
 function arreterAnimation() {
-  if (animCinetique) { clearInterval(animCinetique); animCinetique = null; }
+  animCinetique = false;
   const b = $('btnReaction'); if (b) b.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-lecture"/></svg> Lancer la réaction (accéléré)';
 }
 
