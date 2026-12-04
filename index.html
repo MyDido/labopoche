@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="/legendes.js"></script>
 <style>
   /* =========================================================
      CHARTE GRAPHIQUE (variables CSS)
@@ -1285,7 +1286,8 @@ function basculerModeClasse() {
   }
   window.scrollTo(0, 0);
   if (typeof Chart !== 'undefined') Chart.defaults.font.size = activer ? 18 : 12;   // graphique lisible au fond de la classe
-  setTimeout(() => { if (graphe) { graphe.resize(); graphe.update(); } }, 300);
+  setTimeout(() => { if (graphe) { graphe.resize(); graphe.update(); } if (legendes) { legendes.mesure = false; legendes.disposer(); } }, 300);
+  envoyerPrefsSimulation();
 }
 document.addEventListener('fullscreenchange', () => {
   // Sortie du plein écran avec la touche Échap : on quitte aussi le mode classe
@@ -1327,6 +1329,8 @@ function construireSimulation() {
   if (ANIMATIONS[expCourante]) html += boutonsAnimation();
   if (expCourante === 'refraction') faisceau.temps = mouvementReduit() ? Infinity : 0;
   zone.innerHTML = html;
+  if (legendes) legendes.detruire();
+  legendes = LEGENDES[expCourante] ? new LegendesLP($('canvasSim'), 600, 320, LEGENDES[expCourante], { visible: prefLegendes(), surChangement: memoriserLegendes }) : null;
 
   e.curseurs.forEach(c => {
     $('cur_' + c.id).addEventListener('input', ev => {
@@ -1474,6 +1478,71 @@ function arrondi(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
+// ---------- Légendes du matériel des expériences vérifiées (coordonnées du dessin 600 x 320) ----------
+const LEGENDES = {
+  ohm: [
+    { id: 'resistance', nom: 'Résistance', bande: 'haut', x: 230, cible: [258, 62],
+      quoi: "Dipôle qui s'oppose au passage du courant électrique ; sa valeur se mesure en ohms (Ω).",
+      role: "c'est le conducteur ohmique étudié : on mesure la tension à ses bornes et le courant qui la traverse." },
+    { id: 'voltmetre', nom: 'Voltmètre', bande: 'haut', x: 400, cible: [348, 118],
+      quoi: "Appareil qui mesure une tension électrique, en volts (V). Il se branche en dérivation, aux bornes du dipôle.",
+      role: "il mesure la tension U aux bornes de la résistance." },
+    { id: 'amperemetre', nom: 'Ampèremètre', bande: 'haut', x: 545, cible: [540, 140],
+      quoi: "Appareil qui mesure l'intensité du courant électrique, en ampères (A). Il se branche en série.",
+      role: "il mesure l'intensité I du courant qui traverse la résistance." },
+    { id: 'generateur', nom: 'Générateur', bande: 'bas', x: 90, cible: [60, 214],
+      quoi: "Appareil qui fournit l'énergie électrique au circuit et impose une tension entre ses bornes.",
+      role: "il fournit la tension U que tu règles avec le curseur." },
+    { id: 'lampe', nom: 'Lampe', bande: 'bas', x: 300, cible: [300, 277],
+      quoi: "Lampe à filament qui s'éclaire quand un courant la traverse.",
+      role: "c'est un témoin : elle brille davantage quand le circuit reçoit plus d'énergie (dessin indicatif)." }
+  ],
+  refraction: [
+    { id: 'laser', nom: 'Laser', bande: 'haut', x: 150, cible: [150, 60],
+      quoi: "Source qui produit un faisceau de lumière très fin, qui se propage en ligne droite.",
+      role: "il envoie le rayon incident vers la surface qui sépare les deux milieux." },
+    { id: 'incident', nom: 'Rayon incident', bande: 'haut', x: 250, cible: [250, 110],
+      quoi: "Rayon de lumière qui arrive sur la surface de séparation entre deux milieux.",
+      role: "il fait l'angle d'incidence i1 avec la normale." },
+    { id: 'rapporteur', nom: 'Rapporteur', bande: 'haut', x: 420, cible: [411, 96],
+      quoi: "Instrument gradué en degrés, qui sert à mesurer des angles.",
+      role: "il permet de lire l'angle d'incidence i1 et l'angle de réfraction i2." },
+    { id: 'cuve', nom: "Cuve d'eau", bande: 'bas', x: 520, cible: [520, 270],
+      quoi: "Récipient transparent rempli d'eau.",
+      role: "l'eau est le milieu d'indice 1,33 que traverse la lumière." },
+    { id: 'normale', nom: 'Normale', bande: 'bas', x: 300, cible: [300, 292],
+      quoi: "Droite perpendiculaire à la surface, au point où arrive le rayon.",
+      role: "c'est à partir d'elle que l'on mesure les angles i1 et i2." },
+    { id: 'refracte', nom: 'Rayon réfracté', bande: 'bas', x: 380, cible: [380, 220],
+      quoi: "Rayon qui traverse la surface de séparation en changeant de direction.",
+      role: "il fait l'angle de réfraction i2 avec la normale ; il disparaît en cas de réflexion totale." }
+  ],
+  cinetique: [
+    { id: 'thermometre', nom: 'Thermomètre', bande: 'haut', x: 60, cible: [96, 62],
+      quoi: "Instrument qui mesure la température, en degrés Celsius (°C).",
+      role: "il indique la température de la solution, qui change la vitesse de la réaction." },
+    { id: 'becher', nom: 'Bécher', bande: 'haut', x: 172, cible: [172, 104],
+      quoi: "Récipient en verre de laboratoire.",
+      role: "il contient le mélange dans lequel se produit la réaction (hydrolyse du chlorure de tertiobutyle)." },
+    { id: 'sonde', nom: 'Sonde', bande: 'haut', x: 270, cible: [224, 80],
+      quoi: "Sonde du conductimètre : une électrode que l'on plonge dans la solution.",
+      role: "elle mesure la facilité avec laquelle la solution conduit le courant, ce qui dépend des ions présents." },
+    { id: 'agitateur', nom: 'Agitateur magnétique', bande: 'bas', x: 160, cible: [160, 300],
+      quoi: "Appareil qui fait tourner un barreau aimanté placé dans le liquide ; le modèle utilisé ici chauffe aussi.",
+      role: "il mélange la solution et la maintient à la température choisie." },
+    { id: 'conductimetre', nom: 'Conductimètre', bande: 'bas', x: 445, cible: [445, 180],
+      quoi: "Appareil qui affiche la conductivité σ d'une solution.",
+      role: "σ augmente car la réaction produit des ions : on suit ainsi l'avancement de la réaction." }
+  ]
+};
+const CUVES = {
+  eau: { nom: "Cuve d'eau", quoi: "Récipient transparent rempli d'eau.", role: "l'eau est le milieu d'indice 1,33 que traverse la lumière." },
+  verre: { nom: 'Bloc de verre', quoi: "Morceau de verre transparent, souvent en demi-cylindre au laboratoire.", role: "le verre est le milieu d'indice 1,50 que traverse la lumière." }
+};
+let legendes = null;
+const prefLegendes = () => lireLS('labopoche_legendes') !== 'non';
+const memoriserLegendes = v => ecrireLS('labopoche_legendes', v ? 'oui' : 'non');
+
 let decalageElectrons = 0;
 // Code des couleurs : 2 chiffres significatifs, le multiplicateur, puis la tolérance (or)
 const COULEURS_CODE = ['#111', '#7A4A1E', '#C0392B', '#E67E22', '#F1C40F', '#27AE60', '#2563C9', '#8E44AD', '#95A5A6', '#FFFFFF'];
@@ -1585,6 +1654,16 @@ function dessinerRefraction(ctx, c) {
   ctx.fillStyle = '#3D4452'; ctx.font = police(500, 14); ctx.textAlign = 'left'; ctx.fillText('normale', cx + 8, H - 12);
   const L = LONGUEUR_RAYON, a1 = valeurs.i1 * Math.PI / 180;
   const depart = [cx - (L + 2) * Math.sin(a1), cy - (L + 2) * Math.cos(a1)];
+  if (legendes) {
+    const boite = [cx - (L + 24) * Math.sin(a1), cy - (L + 24) * Math.cos(a1)];
+    const eauEnHaut = m1 !== 'air', cuve = CUVES[eauEnHaut ? m1 : m2];
+    legendes.placer('laser', { x: boite[0], cible: boite });
+    legendes.placer('incident', { x: cx - 59 * Math.sin(a1) + 40, cible: [cx - 59 * Math.sin(a1), cy - 59 * Math.cos(a1)] });
+    legendes.placer('cuve', { ...cuve, bande: eauEnHaut ? 'haut' : 'bas', cible: [520, eauEnHaut ? 50 : 270] });
+    legendes.placer('rapporteur', eauEnHaut ? { bande: 'bas', x: 160, cible: [cx - 90, cy + 90] } : { bande: 'haut', x: 420, cible: [cx + 111, cy - 64] });
+    if (c.totale) legendes.placer('refracte', { cache: true });
+    else { const a2 = c.i2 * Math.PI / 180; legendes.placer('refracte', { cache: false, x: cx + 59 * Math.sin(a2) + 60, cible: [cx + 59 * Math.sin(a2), cy + 59 * Math.cos(a2)] }); }
+  }
   // Avancée du faisceau : d'abord dans le milieu 1, puis réfracté (ou réfléchi) au-delà du point d'incidence
   const t1 = L / (VITESSE_LUMIERE / c.n1);
   const fait1 = Math.min(1, faisceau.temps / t1);
@@ -2404,12 +2483,20 @@ function remplacerIframe(srcdoc) {
   const ancienne = $('simIA'), f = ancienne.cloneNode(false);
   f.removeAttribute('srcdoc'); f.removeAttribute('style');
   if (srcdoc) f.srcdoc = srcdoc;
+  f.addEventListener('load', envoyerPrefsSimulation);
   ancienne.replaceWith(f);
   return f;
 }
 
+// La simulation de l'iframe n'a pas de stockage : la page lui envoie les préférences
+function envoyerPrefsSimulation() {
+  const f = $('simIA');
+  if (f && f.contentWindow && !f.classList.contains('cache')) f.contentWindow.postMessage({ type: 'labopoche-prefs', legendes: prefLegendes(), classe: document.body.classList.contains('mode-classe') }, '*');
+}
+
 function construireSimulationIA(html) {
   arreterBoucle();
+  if (legendes) { legendes.detruire(); legendes = null; }
   clearTimeout(surveillanceSim);
   etatSim = null; etatRecu = false;
   $('canvasSim').classList.add('cache');
@@ -2471,6 +2558,8 @@ window.addEventListener('message', ev => {
   if (d.type === 'labopoche-etat') {
     etatSim = nettoyerEtat(d);
     if (!etatRecu) { etatRecu = true; clearTimeout(surveillanceSim); masquerChargement(); }
+  } else if (d.type === 'labopoche-legendes') {
+    memoriserLegendes(d.visibles === true);
   } else if (d.type === 'labopoche-curseurs') {
     curseursSim = nettoyerCurseurs(d.curseurs);
   } else if (d.type === 'labopoche-hauteur') {

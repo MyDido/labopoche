@@ -35,6 +35,23 @@ function calc(rhoObjet, volumeCm3, rhoLiquide, immersionVoulue) {
 }
 
 var ctx = LP.canvas('sim', 600, 440);
+var leg = LP.legendes('sim', 600, 440, [
+  { id: 'dyna', nom: 'Dynamomètre', bande: 'haut', x: 390, cible: [318, 120],
+    quoi: "Instrument qui mesure une force en newtons (N) grâce à un ressort qui s'allonge.",
+    role: "il indique le poids apparent de l'objet : son poids moins la poussée du liquide." },
+  { id: 'poussee', nom: 'Poussée A', bande: 'haut', x: 230, cible: [308, 280], cache: true,
+    quoi: "Force verticale, dirigée vers le haut, qu'un liquide exerce sur un objet immergé.",
+    role: "elle est égale au poids du liquide déplacé : elle grandit quand on enfonce l'objet." },
+  { id: 'liquide', nom: 'Liquide', bande: 'bas', x: 150, cible: [222, 400],
+    quoi: "Eau douce, eau salée ou huile, dont la masse volumique est connue.",
+    role: "c'est lui qui pousse l'objet vers le haut ; plus il est dense, plus il pousse fort." },
+  { id: 'poids', nom: 'Poids P', bande: 'bas', x: 300, cible: [292, 320],
+    quoi: "Force d'attraction de la Terre sur l'objet, dirigée vers le bas : P = m × g.",
+    role: "il ne change pas quand on plonge l'objet : c'est la poussée qui le compense en partie." },
+  { id: 'objet', nom: 'Objet', bande: 'bas', x: 470, cible: [332, 280],
+    quoi: "Cylindre plein dont tu règles le volume et la masse volumique.",
+    role: "on le plonge dans le liquide pour mesurer la poussée qu'il subit." }
+]);
 var lireRho = LP.curseur('rho', function (v) { return v + ' kg/m³'; }, changement);
 var lireVol = LP.curseur('vol', function (v) { return v + ' cm³'; }, changement);
 var lireImm = LP.curseur('imm', function (v) { return v + ' %'; }, function () { viser(lireImm()); });
@@ -135,6 +152,10 @@ function dessiner(e) {
   ctx.fillStyle = '#E2E6EE'; ctx.font = '600 11px system-ui, sans-serif'; ctx.fillText('DYNAMOMÈTRE', 505, 95);
   // Forces appliquées à l'objet : poids P vers le bas, poussée A vers le haut (même échelle)
   var echelle = 150 / cal, centre = (haut + bas) / 2;
+  leg.placer('dyna', { cible: [318, corpsHaut + 75] });
+  leg.placer('objet', { cible: [xo + largeurObjet, centre] });
+  leg.placer('poids', { cible: [292, centre + Math.max(6, e.P * echelle)] });
+  leg.placer('poussee', e.A > 0 ? { cache: false, cible: [308, centre - Math.max(6, e.A * echelle)] } : { cache: true });
   fleche(292, centre, 292, centre + Math.max(6, e.P * echelle), '#1B1F2A');
   if (e.A > 0) fleche(308, centre, 308, centre - Math.max(6, e.A * echelle), '#E8792B');
   ctx.textAlign = 'left'; ctx.font = '600 14px system-ui, sans-serif';

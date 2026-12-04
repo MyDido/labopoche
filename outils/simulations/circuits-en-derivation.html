@@ -15,6 +15,23 @@ var U = 12;
 function calc(R1, R2) { var i1 = U / R1, i2 = U / R2; return { i1: i1, i2: i2, itot: i1 + i2 }; }
 
 var ctx = LP.canvas('sim', 600, 380);
+var leg = LP.legendes('sim', 600, 380, [
+  { id: 'amperemetres', nom: 'Ampèremètres', bande: 'haut', x: 188, cible: [188, 36],
+    quoi: "Appareils qui mesurent l'intensité du courant, en ampères (A). Ils se branchent en série.",
+    role: "A mesure le courant total ; A1 et A2 mesurent le courant de chaque branche." },
+  { id: 'noeud', nom: 'Nœud', bande: 'haut', x: 330, cible: [300, 64],
+    quoi: "Point du circuit où se rejoignent au moins trois fils.",
+    role: "le courant s'y partage entre les deux branches : I = I1 + I2." },
+  { id: 'generateur', nom: 'Générateur', bande: 'bas', x: 70, cible: [70, 238],
+    quoi: "Appareil qui fournit l'énergie électrique au circuit.",
+    role: "il impose une tension fixe de 12 V aux bornes de chaque branche." },
+  { id: 'resistances', nom: 'Résistances R1 et R2', bande: 'bas', x: 230, cible: [288, 222],
+    quoi: "Dipôles qui s'opposent au passage du courant ; ici, ce sont des lampes dont on règle la résistance, en ohms (Ω).",
+    role: "plus la résistance d'une branche est petite, plus le courant qui la traverse est grand." },
+  { id: 'branches', nom: 'Branches', bande: 'haut', x: 480, cible: [480, 64],
+    quoi: "Portions de circuit placées en dérivation, entre les deux nœuds.",
+    role: "chacune reçoit la même tension de 12 V et a son propre courant." }
+]);
 var lireR1 = LP.curseur('r1', function (v) { return v + ' Ω'; }, rendre);
 var lireR2 = LP.curseur('r2', function (v) { return v + ' Ω'; }, rendre);
 var VITESSE = 150;                           // px/s pour 1 A : vitesse des électrons proportionnelle à l'intensité
@@ -89,7 +106,7 @@ function rendre() {
   // Nœuds
   ctx.fillStyle = '#1B1F2A';
   [[NX, H], [NX, B]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 2 * Math.PI); ctx.fill(); });
-  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('nœud', NX, B + 24); ctx.fillText('nœud', NX, H - 12);
+  ctx.textAlign = 'center';
   // Générateur
   ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, G - 40, 140, 80, 100, 10); ctx.fill();
   ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, G - 32, 168, 64, 28, 4); ctx.fill();

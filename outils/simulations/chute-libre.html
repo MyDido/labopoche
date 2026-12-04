@@ -15,6 +15,23 @@
 function calc(h, g) { var t = Math.sqrt((2 * h) / g); var v = g * t; return { t: Math.round(t * 100) / 100, v: Math.round(v * 100) / 100 }; }
 
 var ctx = LP.canvas('sim', 600, 420);
+var leg = LP.legendes('sim', 600, 420, [
+  { id: 'potence', nom: 'Potence', bande: 'bas', x: 89, cible: [89, 330],
+    quoi: "Support de laboratoire formé d'un pied et d'une tige verticale.",
+    role: "elle tient l'électroaimant qui retient la bille avant le lâcher." },
+  { id: 'bille', nom: 'Bille', bande: 'bas', x: 230, cible: [290, 74],
+    quoi: "Petite boule d'acier, assez dense pour que l'air la freine très peu.",
+    role: "c'est l'objet en chute libre : une fois lâchée, seul son poids agit sur elle." },
+  { id: 'regle', nom: 'Règle graduée', bande: 'bas', x: 377, cible: [377, 380],
+    quoi: "Règle qui permet de mesurer des longueurs.",
+    role: "elle indique la hauteur de chute, en mètres, depuis le point de départ de la bille." },
+  { id: 'chrono', nom: 'Chronomètre', bande: 'haut', x: 510, cible: [510, 40],
+    quoi: "Appareil qui mesure une durée.",
+    role: "il mesure le temps de chute, du lâcher jusqu'à l'arrivée au sol." },
+  { id: 'photo', nom: 'Chronophotographie', bande: 'haut', x: 200, cible: [278, 74], cache: true,
+    quoi: "Méthode qui enregistre la position d'un objet à intervalles de temps réguliers.",
+    role: "les positions de la bille s'écartent de plus en plus : sa vitesse augmente pendant la chute." }
+]);
 var Y0 = 74, YSOL = 372, XB = 290, RB = 12;   // départ et arrivée du centre de la bille
 var tau = 0, etat = 'pret';                   // temps écoulé depuis le lâcher ; 'pret' | 'chute' | 'fini'
 var lireH = LP.curseur('h', function (v) { return LP.fr(v, 1) + ' m'; }, recommencer);
@@ -62,6 +79,8 @@ function dessiner() {
   }
   // Bille
   var yb = yBille(s, h, g);
+  leg.placer('bille', { cible: [XB, yb] });
+  leg.placer('photo', pasT < s - 1e-9 ? { cache: false, cible: [XB - RB, yBille(pasT, h, g)] } : { cache: true });
   var grad = ctx.createRadialGradient(XB - 4, yb - 4, 2, XB, yb, RB);
   grad.addColorStop(0, '#E2E6EE'); grad.addColorStop(1, '#4A5266');
   ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(XB, yb, RB, 0, 2 * Math.PI); ctx.fill();

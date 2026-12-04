@@ -17,6 +17,23 @@ function periode(L) { return 2 * 3.1415 * Math.sqrt(L / g); }
 var AMPLITUDE = 0.5;                       // rad, comme dans la simulation d'origine
 
 var ctx = LP.canvas('sim', 600, 400);
+var leg = LP.legendes('sim', 600, 400, [
+  { id: 'attache', nom: "Point d'attache", bande: 'haut', x: 300, cible: [300, 38],
+    quoi: "Point fixe autour duquel le pendule oscille.",
+    role: "c'est à partir de lui que l'on mesure la longueur du fil." },
+  { id: 'fil', nom: 'Fil', bande: 'haut', x: 190, cible: [300, 120],
+    quoi: "Fil fin, presque inextensible et de masse négligeable.",
+    role: "sa longueur L, du point d'attache au centre de la masse, fixe la période." },
+  { id: 'angle', nom: 'Angle de départ', bande: 'haut', x: 430, cible: [334, 105],
+    quoi: "Angle entre le fil et la verticale au moment où l'on lâche le pendule.",
+    role: "il vaut environ 29° ; pour de petits angles, il influence très peu la période." },
+  { id: 'masse', nom: 'Masse', bande: 'bas', x: 300, cible: [300, 200],
+    quoi: "Petit objet lourd accroché au bout du fil.",
+    role: "tu peux changer sa valeur : tu verras que la période ne change pas." },
+  { id: 'chrono', nom: 'Chronomètre', bande: 'bas', x: 510, cible: [510, 172],
+    quoi: "Appareil qui mesure une durée.",
+    role: "il mesure le temps écoulé ; avec le compteur d'oscillations, on en déduit la période T, la durée d'un aller-retour." }
+]);
 var temps = 0, lance = false;              // temps écoulé depuis le lâcher (s)
 var lireL = LP.curseur('l', function (v) { return LP.fr(v, 1) + ' m'; }, recommencer);
 var lireM = LP.curseur('m', function (v) { return LP.fr(v, 1) + ' kg'; }, recommencer);
@@ -37,6 +54,8 @@ function dessiner(L, angle, oscillations) {
   var px = 150 * L, ox = 300, oy = 44;
   var bx = ox + px * Math.sin(angle), by = oy + px * Math.cos(angle);
   var rayon = 8 + 7 * Math.cbrt(lireM());
+  leg.placer('fil', { cible: [(ox + bx) / 2, (oy + by) / 2] });
+  leg.placer('masse', { x: bx, cible: [bx, by + rayon] });
   ctx.clearRect(0, 0, 600, 400);
   ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 400);
   // Potence

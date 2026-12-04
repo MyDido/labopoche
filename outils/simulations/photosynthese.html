@@ -14,6 +14,20 @@
 function o2(I) { return Math.round((25 * I / (3000 + I)) * 10) / 10; }
 
 var ctx = LP.canvas('sim', 600, 400);
+var leg = LP.legendes('sim', 600, 400, [
+  { id: 'lampe', nom: 'Lampe', bande: 'haut', x: 110, cible: [112, 140],
+    quoi: "Source de lumière dont on règle l'intensité, mesurée en lux.",
+    role: "elle fournit la lumière dont la plante a besoin pour réaliser la photosynthèse." },
+  { id: 'eprouvette', nom: 'Éprouvette graduée', bande: 'haut', x: 230, cible: [286, 70],
+    quoi: "Tube gradué qui permet de mesurer un volume.",
+    role: "retournée et remplie d'eau, elle recueille le dioxygène : on lit le volume de gaz formé." },
+  { id: 'elodee', nom: 'Élodée', bande: 'bas', x: 200, cible: [284, 330],
+    quoi: "Plante aquatique qui vit entièrement sous l'eau.",
+    role: "ses feuilles réalisent la photosynthèse et rejettent du dioxygène." },
+  { id: 'bulles', nom: 'Bulles de dioxygène', bande: 'bas', x: 400, cible: [306, 210],
+    quoi: "Petites bulles de dioxygène (O2), le gaz rejeté par la photosynthèse.",
+    role: "plus elles sont nombreuses, plus la photosynthèse est rapide." }
+]);
 var lireI = LP.curseur('intensite', function (v) { return v + ' lux'; }, function () { rendre(); });
 var bulles = [], attente = 0, minutes = 0, recueil = false, recueilli = 0;   // recueilli : mL de dioxygène
 // Points d'où partent les bulles (feuilles de l'élodée)

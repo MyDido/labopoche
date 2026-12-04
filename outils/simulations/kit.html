@@ -56,6 +56,15 @@ var LP = {
     });
     return b;
   },
+  // Légendes du matériel (moteur LegendesLP inséré avant ce kit). La page mémorise le choix : l'iframe n'a pas de stockage.
+  prefs: { legendes: true },
+  legendes: function (id, largeur, hauteur, liste) {
+    LP.objLegendes = new LegendesLP(document.getElementById(id), largeur, hauteur, liste, {
+      visible: LP.prefs.legendes,
+      surChangement: function (v) { parent.postMessage({ type: 'labopoche-legendes', visibles: v }, '*'); }
+    });
+    return LP.objLegendes;
+  },
   // Relie un curseur à son affichage ; renvoie une fonction qui lit sa valeur
   curseur: function (id, format, surChangement) {
     var c = document.getElementById(id), o = document.getElementById(id + '_val');
@@ -65,4 +74,12 @@ var LP = {
     return function () { return parseFloat(c.value); };
   }
 };
+// Préférences envoyées par la page : légendes affichées ou non, mode classe
+window.addEventListener('message', function (ev) {
+  var d = ev.data;
+  if (ev.source !== parent || !d || d.type !== 'labopoche-prefs') return;
+  document.documentElement.classList.toggle('lp-classe', !!d.classe);
+  LP.prefs.legendes = d.legendes !== false;
+  if (LP.objLegendes) LP.objLegendes.afficher(LP.prefs.legendes);
+});
 </script>

@@ -3,7 +3,8 @@
 // Les autres champs (titre, colonnes, question...) viennent du JSON existant, ou de <id>.meta.json pour une nouvelle expérience.
 const fs = require('fs'), path = require('path');
 const ici = __dirname, racine = path.join(ici, '..', '..');
-const kit = fs.readFileSync(path.join(ici, 'kit.html'), 'utf8');
+// Le moteur des légendes (legendes.js, à la racine) est partagé avec la page
+const kit = '<script>\n' + fs.readFileSync(path.join(racine, 'legendes.js'), 'utf8') + '</script>\n' + fs.readFileSync(path.join(ici, 'kit.html'), 'utf8');
 const seule = process.argv[2];
 for (const fichier of fs.readdirSync(ici).filter(f => f.endsWith('.html') && f !== 'kit.html')) {
   const id = fichier.slice(0, -5);

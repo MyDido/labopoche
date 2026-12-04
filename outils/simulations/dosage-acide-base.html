@@ -17,6 +17,23 @@ function ph(vb) { var p = calcPh(vb); if (p < 0) p = 0; if (p > 14) p = 14; retu
 
 var GOUTTE = 0.1, DEBIT = 5;              // mL par goutte, gouttes par seconde
 var ctx = LP.canvas('sim', 600, 430);
+var leg = LP.legendes('sim', 600, 430, [
+  { id: 'burette', nom: 'Burette', bande: 'haut', x: 150, cible: [180, 100],
+    quoi: "Tube gradué muni d'un robinet, qui permet de verser un volume précis de liquide.",
+    role: "elle contient la base (la soude), versée goutte à goutte dans l'acide." },
+  { id: 'robinet', nom: 'Robinet', bande: 'haut', x: 60, cible: [175, 241],
+    quoi: "Petite vanne placée en bas de la burette.",
+    role: "on l'ouvre pour verser la soude et on le ferme pour s'arrêter." },
+  { id: 'becher', nom: 'Bécher', bande: 'bas', x: 80, cible: [129, 372],
+    quoi: "Récipient en verre de laboratoire.",
+    role: "il contient l'acide à doser (10 mL d'acide chlorhydrique), l'indicateur coloré et le barreau aimanté." },
+  { id: 'indicateur', nom: 'Indicateur coloré', bande: 'bas', x: 200, cible: [160, 376],
+    quoi: "Le bleu de bromothymol : sa couleur dépend du pH. Jaune en milieu acide, vert vers pH 7, bleu en milieu basique.",
+    role: "son changement de couleur signale l'équivalence." },
+  { id: 'phmetre', nom: 'pH-mètre', bande: 'bas', x: 380, cible: [360, 392],
+    quoi: "Appareil qui mesure le pH d'une solution grâce à une sonde plongée dedans.",
+    role: "il suit le pH du mélange à chaque goutte de soude versée." }
+]);
 var curseur = document.getElementById('v_base');
 var vb = 0, gouttes = [], attente = 0, angle = 0, ouvert = false;
 LP.curseur('v_base', function (v) { return LP.fr(v, 1) + ' mL'; }, function () { vb = parseFloat(curseur.value); gouttes = []; rendre(); });

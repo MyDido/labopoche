@@ -47,6 +47,7 @@ Règles pour "html" :
 - À chaque changement, et une première fois dès le chargement, appelle :
   window.parent.postMessage({ type: 'labopoche-etat', valeurs: {...}, mesures: {...} }, '*')
   "valeurs" contient les réglages des curseurs, "mesures" les grandeurs mesurées ou calculées. Leurs clés sont EXACTEMENT les textes de "colonnes" et leurs valeurs sont des nombres (3 chiffres significatifs). Pendant une animation, envoie l'état au plus 10 fois par seconde.
+- Étiquette les éléments principaux du montage (au maximum 5) : étiquettes courtes (1 à 3 mots), texte d'au moins 13 px, fond blanc semi-opaque, coins arrondis, couleur #1E2A5A, reliées à l'objet par un trait fin. Place-les là où elles ne cachent ni la partie animée ni les valeurs affichées, et fais-les suivre les objets qui bougent.
 - Pas de tableau de mesures ni de bouton « Mesurer » : la page LaboPoche les gère.
 - Pas de alert, prompt, confirm, localStorage, ni de lien.
 Pour la chimie et la SVT, simule le phénomène de façon quantitative (ex : photosynthèse : intensité lumineuse et CO2 donnent le volume d'O2 dégagé ; dosage acide-base : volume versé donne le pH ; osmose : concentrations donnent le sens et le volume d'eau qui passe).
