@@ -14,7 +14,7 @@
 var g = 9.81;
 // Calcul d'origine (inchangé) : T = 2 × 3,1415 × √(L / g). La masse n'intervient pas.
 function periode(L) { return 2 * 3.1415 * Math.sqrt(L / g); }
-var AMPLITUDE = 0.5;                       // rad, comme dans la simulation d'origine
+var AMPLITUDE = 10 * Math.PI / 180;        // 10° : un petit angle, pour que la formule T = 2π × √(L / g) s'applique
 
 var ctx = LP.canvas('sim', 600, 400);
 var leg = LP.legendes('sim', 600, 400, [
@@ -24,9 +24,9 @@ var leg = LP.legendes('sim', 600, 400, [
   { id: 'fil', nom: 'Fil', bande: 'haut', x: 190, cible: [300, 120],
     quoi: "Fil fin, presque inextensible et de masse négligeable.",
     role: "sa longueur L, du point d'attache au centre de la masse, fixe la période." },
-  { id: 'angle', nom: 'Angle de départ', bande: 'haut', x: 430, cible: [334, 105],
-    quoi: "Angle entre le fil et la verticale au moment où l'on lâche le pendule.",
-    role: "il vaut environ 29° ; pour de petits angles, il influence très peu la période." },
+  { id: 'angle', nom: 'Angle de départ', bande: 'haut', x: 430, cible: [312, 113],
+    quoi: "Angle entre le fil et la verticale au lâcher.",
+    role: "10°, un petit angle, pour que la formule T = 2π × √(L / g) s'applique." },
   { id: 'masse', nom: 'Masse', bande: 'bas', x: 300, cible: [300, 200],
     quoi: "Petit objet lourd accroché au bout du fil.",
     role: "tu peux changer sa valeur : tu verras que la période ne change pas." },
@@ -65,12 +65,12 @@ function dessiner(L, angle, oscillations) {
   // Rapporteur et verticale
   ctx.strokeStyle = '#D9DEEE'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 5]);
   ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy + px + 20); ctx.stroke(); ctx.setLineDash([]);
-  ctx.strokeStyle = '#C9CEDD'; ctx.beginPath(); ctx.arc(ox, oy, 70, Math.PI / 2 - AMPLITUDE - 0.15, Math.PI / 2 + AMPLITUDE + 0.15); ctx.stroke();
+  ctx.strokeStyle = '#C9CEDD'; ctx.beginPath(); ctx.arc(ox, oy, 70, Math.PI / 2 - 0.4, Math.PI / 2 + 0.4); ctx.stroke();
   ctx.fillStyle = '#8A909C'; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
-  for (var d = -30; d <= 30; d += 10) {
+  for (var d = -20; d <= 20; d += 5) {
     var a = d * Math.PI / 180;
     ctx.fillRect(ox + 70 * Math.sin(a) - 0.5, oy + 70 * Math.cos(a) - 4, 1, 8);
-    if (d % 30 === 0) ctx.fillText(Math.abs(d) + '°', ox + 86 * Math.sin(a), oy + 86 * Math.cos(a) + 4);
+    if (Math.abs(d) === 10) ctx.fillText(Math.abs(d) + '°', ox + 86 * Math.sin(a), oy + 86 * Math.cos(a) + 4);
   }
   // Fil et masse
   ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(bx, by); ctx.stroke();
@@ -87,7 +87,7 @@ function dessiner(L, angle, oscillations) {
   ctx.fillText('CHRONOMÈTRE', 510, 103); ctx.fillText('OSCILLATIONS', 510, 165);
   ctx.textAlign = 'left'; ctx.fillStyle = '#3D4452'; ctx.font = '600 13px system-ui, sans-serif';
   ctx.fillText('L = ' + LP.fr(L, 1) + ' m', 440, 200); ctx.fillText('m = ' + LP.fr(lireM(), 1) + ' kg', 440, 220);
-  ctx.fillStyle = '#5B6272'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Lâché à 29° de la verticale', 440, 242);
+  ctx.fillStyle = '#5B6272'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('Lâché à 10° de la verticale', 440, 242);
 }
 
 function envoyer() {
