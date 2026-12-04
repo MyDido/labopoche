@@ -611,6 +611,23 @@
   .sim-chargement { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 0 4px; color: var(--doux); font-size: 15px; }
   .sim-chargement p { margin: 0 0 6px; }
 
+  /* Formule mise en valeur */
+  .formule-bloc { margin: 12px 0 4px; }
+  .formule-principale { background: #FFF7ED; border-left: 4px solid var(--orange); border-radius: 0 12px 12px 0; padding: 14px 16px; font: 500 clamp(22px, 5.6vw, 28px)/1.6 'Cambria Math', 'STIX Two Math', Cambria, Georgia, serif; color: var(--vert-fonce); overflow-x: auto; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .82em; line-height: 1.2; margin: 0 .12em; }
+  .frac > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 .25em .06em; }
+  .frac > span:last-child { padding: .06em .25em 0; }
+  .rac-signe { font-size: 1.4em; line-height: 1; vertical-align: -.12em; margin-left: .1em; }
+  .rac { display: inline-block; border-top: 1.5px solid currentColor; padding: .1em .1em 0; margin-left: .04em; }
+  .formule-principale sub, .formule-principale sup, .symboles sub, .symboles sup, .formule-secondaire sub, .formule-secondaire sup { font-size: .62em; }
+  .symboles { margin: 12px 0 0; display: grid; gap: 8px; }
+  .symboles div { display: flex; gap: 12px; align-items: baseline; }
+  .symboles dt { flex: none; min-width: 3.6em; font: 600 19px 'Cambria Math', Cambria, Georgia, serif; color: var(--vert-fonce); }
+  .symboles dd { margin: 0; color: #3F4656; font-size: 15px; }
+  .en-clair { margin: 12px 0 0 !important; background: var(--vert-clair); border-radius: 10px; padding: 10px 12px; font-size: 15px; }
+  .formule-secondaire { margin: 12px 0 0 !important; font: 500 18px/1.6 'Cambria Math', Cambria, Georgia, serif; color: #3F4656; }
+  .feuille .formule-bloc { margin: 4px 0 14px; }
+
   /* Confirmation de sortie du laboratoire */
   dialog.panneau-petit { width: min(420px, calc(100% - 32px)); text-align: center; }
   .panneau-petit h2 { font-size: 20px; margin: 4px 0 20px; }
@@ -1230,7 +1247,9 @@ function ouvrirLabo(id, infosIA, depuisHistorique) {
   const corps = $('texteExplication');
   corps.innerHTML = '';
   e.explication.forEach(t => { const p = document.createElement('p'); p.textContent = t; corps.appendChild(p); });
-  const f = document.createElement('div'); f.className = 'formule'; f.textContent = e.formule; corps.appendChild(f);
+  const fiche = ficheFormule(id);
+  if (fiche) corps.insertAdjacentHTML('beforeend', blocFormule(fiche));
+  else { const f = document.createElement('div'); f.className = 'formule'; f.textContent = e.formule; corps.appendChild(f); }
   $('explication').open = false;
   $('lectureGraphe').textContent = e.lecture;
   $('rapport').innerHTML = '';
@@ -1944,6 +1963,78 @@ async function comprendre() {
   } finally { btn.disabled = false; }
 }
 
+/* ---------- Formules mises en valeur (« C'est quoi cette expérience ? » et compte rendu) ----------
+   Écrites ici, jamais lues depuis une simulation : aucun HTML venu de l'IA n'est inséré dans la page. */
+const frac = (haut, bas) => `<span class="frac"><span>${haut}</span><span>${bas}</span></span>`;
+const rac = x => `<span class="rac-signe">√</span><span class="rac">${x}</span>`;
+const FORMULES = {
+  ohm: {
+    html: 'U = R × I',
+    symboles: [['U', 'la tension aux bornes de la résistance', 'en volts (V)'], ['R', 'la résistance', 'en ohms (Ω)'], ['I', "l'intensité du courant", 'en ampères (A) ; 1 A = 1000 mA']],
+    clair: "À résistance constante, la tension et l'intensité sont proportionnelles : si U double, I double aussi.",
+    html2: 'Autre écriture : I = ' + frac('U', 'R')
+  },
+  refraction: {
+    html: 'n<sub>1</sub> × sin i<sub>1</sub> = n<sub>2</sub> × sin i<sub>2</sub>',
+    symboles: [['n<sub>1</sub>', "l'indice de réfraction du milieu d'où vient la lumière", 'sans unité (air 1,00 ; eau 1,33 ; verre 1,50)'], ['i<sub>1</sub>', "l'angle d'incidence, mesuré par rapport à la normale", 'en degrés (°)'], ['n<sub>2</sub>', "l'indice de réfraction du milieu où entre la lumière", 'sans unité'], ['i<sub>2</sub>', "l'angle de réfraction, mesuré par rapport à la normale", 'en degrés (°)']],
+    clair: "Quand la lumière entre dans un milieu d'indice plus grand, elle se rapproche de la normale ; dans un milieu d'indice plus petit, elle s'en éloigne.",
+    html2: 'Angle limite (si n<sub>1</sub> &gt; n<sub>2</sub>) : sin i<sub>lim</sub> = ' + frac('n<sub>2</sub>', 'n<sub>1</sub>') + ' ; au-delà, réflexion totale'
+  },
+  cinetique: {
+    html: 'σ(t) = σ<sub>max</sub> × (1 − e<sup>−k × t</sup>)',
+    symboles: [['σ(t)', "la conductivité de la solution à l'instant t", 'en unités arbitraires (u.a.)'], ['σ<sub>max</sub>', 'la conductivité atteinte en fin de réaction', 'en u.a.'], ['k', 'la constante de vitesse ; elle augmente avec la température', 'en min<sup>−1</sup>'], ['t', 'le temps écoulé depuis le début de la réaction', 'en minutes (min)'], ['e', 'le nombre e, base des exponentielles', 'environ 2,718, sans unité']],
+    clair: "La conductivité monte vite au début puis se stabilise ; plus la température est élevée, plus k est grand et plus elle monte vite.",
+    html2: 'Temps de demi-réaction : t<sub>½</sub> = ' + frac('ln 2', 'k')
+  },
+  'chute-libre': {
+    html: 't = ' + rac(frac('2 × h', 'g')),
+    symboles: [['t', 'le temps de chute', 'en secondes (s)'], ['h', 'la hauteur de chute', 'en mètres (m)'], ['g', "l'intensité de la pesanteur", 'en m/s² (9,81 m/s² sur Terre)']],
+    clair: "Plus on lâche la bille de haut, plus la chute dure longtemps ; mais pour doubler le temps de chute, il faut multiplier la hauteur par 4.",
+    html2: "Vitesse à l'arrivée : v = g × t (v en m/s)"
+  },
+  'pendule-simple': {
+    html: 'T = 2π × ' + rac(frac('L', 'g')),
+    symboles: [['T', "la période : durée d'une oscillation complète (un aller-retour)", 'en secondes (s)'], ['L', "la longueur du fil, du point d'attache au centre de la masse", 'en mètres (m)'], ['g', "l'intensité de la pesanteur", 'en m/s² (9,81 m/s² sur Terre)'], ['π', 'le nombre pi', 'environ 3,14, sans unité']],
+    clair: "La période dépend de la longueur du fil, pas de la masse : si L est multipliée par 4, T est multipliée par 2 (formule valable pour de petits angles)."
+  },
+  'poussee-archimede': {
+    html: 'A = ρ<sub>liquide</sub> × V<sub>immergé</sub> × g',
+    symboles: [['A', "la poussée d'Archimède", 'en newtons (N)'], ['ρ<sub>liquide</sub>', 'la masse volumique du liquide', 'en kg/m³'], ['V<sub>immergé</sub>', "le volume de la partie de l'objet qui est dans le liquide", 'en m³ (1 cm³ = 0,000 001 m³)'], ['g', "l'intensité de la pesanteur", '9,81 N/kg']],
+    clair: "Plus l'objet est enfoncé dans le liquide, plus le liquide le pousse vers le haut.",
+    html2: 'Poids apparent = P − A, avec P = ρ<sub>objet</sub> × V × g'
+  },
+  'dosage-acide-base': {
+    html: 'C<sub>a</sub> × V<sub>a</sub> = C<sub>b</sub> × V<sub>éq</sub>',
+    symboles: [['C<sub>a</sub>', "la concentration de l'acide", 'en mol/L (ici 0,1 mol/L)'], ['V<sub>a</sub>', "le volume d'acide dosé", 'en mL (ici 10 mL)'], ['C<sub>b</sub>', 'la concentration de la base versée (la soude)', 'en mol/L (ici 0,1 mol/L)'], ['V<sub>éq</sub>', "le volume de base versé à l'équivalence", 'en mL']],
+    clair: "À l'équivalence, on a versé juste assez de base pour réagir avec tout l'acide : ici 0,1 × 10 = 0,1 × Véq, donc Véq = 10 mL.",
+    html2: 'pH = −log [H<sub>3</sub>O<sup>+</sup>]'
+  },
+  photosynthese: {
+    html: 'V(O<sub>2</sub>) = V<sub>max</sub> × ' + frac('I', 'K + I'),
+    symboles: [['V(O<sub>2</sub>)', 'le débit de dioxygène dégagé par la plante', 'en mL/h'], ['V<sub>max</sub>', 'le débit maximal (ici 25 mL/h)', 'en mL/h'], ['I', "l'intensité lumineuse", 'en lux (lx)'], ['K', 'l\'intensité pour laquelle le débit vaut la moitié de V<sub>max</sub> (ici 3000 lux)', 'en lux (lx)']],
+    clair: "Plus la lumière est forte, plus la plante dégage de dioxygène, mais le débit finit par plafonner : au-delà d'un certain éclairement, ajouter de la lumière ne change presque plus rien (modèle simplifié).",
+    html2: 'Bilan : 6 CO<sub>2</sub> + 6 H<sub>2</sub>O → C<sub>6</sub>H<sub>12</sub>O<sub>6</sub> + 6 O<sub>2</sub> (en présence de lumière)'
+  },
+  'circuits-en-derivation': {
+    html: 'I = I<sub>1</sub> + I<sub>2</sub>',
+    symboles: [['I', "l'intensité dans la branche principale, fournie par le générateur", 'en ampères (A)'], ['I<sub>1</sub>', "l'intensité dans la branche de R<sub>1</sub>", 'en ampères (A)'], ['I<sub>2</sub>', "l'intensité dans la branche de R<sub>2</sub>", 'en ampères (A)']],
+    clair: "Au nœud, le courant se partage entre les deux branches sans se perdre : le courant total est la somme des courants des branches.",
+    html2: 'Dans chaque branche : I<sub>1</sub> = ' + frac('U', 'R<sub>1</sub>') + ' et I<sub>2</sub> = ' + frac('U', 'R<sub>2</sub>') + ', avec U = 12 V'
+  }
+};
+// Fiche de formule de l'expérience ouverte (aucune pour une simulation générée ou régénérée par l'IA)
+function ficheFormule(id) {
+  if (id !== 'ia') return FORMULES[id] || null;
+  if (!EXPERIENCES.ia || EXPERIENCES.ia.regeneree) return null;
+  return FORMULES[cheminLabo('ia').slice('/labo/'.length)] || null;
+}
+function blocFormule(f) {
+  return '<div class="formule-bloc"><div class="formule-principale">' + f.html + '</div>' +
+    '<dl class="symboles">' + f.symboles.map(s => '<div><dt>' + s[0] + '</dt><dd>' + s[1] + ', ' + s[2] + '</dd></div>').join('') + '</dl>' +
+    '<p class="en-clair"><b>En clair :</b> ' + f.clair + '</p>' +
+    (f.html2 ? '<p class="formule-secondaire">' + f.html2 + '</p>' : '') + '</div>';
+}
+
 // B. Le professeur de TP
 // Ce qui est déjà présent dans chaque montage et ce que l'élève peut faire (le prof ne propose rien d'autre)
 const MONTAGES = {
@@ -2053,6 +2144,7 @@ function feuilleRapport(markdown) {
       <span class="t">LaboPoche · Compte rendu de TP</span><span class="date">${date}</span></div>
     <h2>${echap($('titreTP').textContent)}</h2>
     <p class="feuille-eleve">Nom : ………………………………………  Classe : ………………</p>
+    ${ficheFormule(expCourante) ? '<h3>Formule</h3>' + blocFormule(ficheFormule(expCourante)) : ''}
     ${markdownSimple(markdown)}
     ${image ? `<figure><figcaption>Graphique : ${echap(e.axeY)} en fonction de ${echap(e.axeX)}</figcaption><img src="${image}" alt="Graphique des mesures"></figure>` : ''}
     <p class="note">Mesures obtenues avec une simulation pédagogique de LaboPoche (modèle simplifié).</p>
