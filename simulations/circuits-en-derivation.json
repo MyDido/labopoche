@@ -6,7 +6,7 @@
   "La loi des nœuds indique que l'intensité du courant dans la branche principale est égale à la somme des intensités dans les branches dérivées."
  ],
  "formule": "I_total = I_1 + I_2",
- "question_prediction": "Si on ajoute une deuxième résistance en dérivation, est-ce que l'intensité délivrée par le générateur augmente, diminue ou reste la même ?",
+ "question_prediction": "Si on diminue la résistance R2, l'intensité du courant total délivré par le générateur augmente, diminue ou reste la même ?",
  "colonnes": [
   "R1 (ohm)",
   "R2 (ohm)",
