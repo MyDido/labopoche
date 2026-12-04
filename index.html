@@ -1318,6 +1318,7 @@ function construireSimulation() {
             '<span class="note">Une mesure est prise toutes les 10 minutes.</span></div>';
   }
   if (ANIMATIONS[expCourante]) html += boutonsAnimation();
+  if (expCourante === 'refraction') faisceau.temps = mouvementReduit() ? Infinity : 0;
   zone.innerHTML = html;
 
   e.curseurs.forEach(c => {
@@ -1380,13 +1381,21 @@ function afficher(html) {
    le même calcul que les mesures, le tableau et le graphique. */
 const ANIMATIONS = {
   // Électrons : du pôle − vers le pôle +, à une vitesse proportionnelle à I (en mA)
-  ohm: dt => { decalageElectrons -= 0.5 * EXPERIENCES.ohm.calcul(valeurs).I * dt; }
+  ohm: dt => { decalageElectrons -= 0.5 * EXPERIENCES.ohm.calcul(valeurs).I * dt; },
+  // Faisceau laser : renvoie false quand il est complet (la boucle s'arrête)
+  refraction: dt => {
+    const c = EXPERIENCES.refraction.calcul(valeurs);
+    faisceau.temps += dt;
+    const duree = LONGUEUR_RAYON * (c.n1 + Math.max(c.n1, c.totale ? 0 : c.n2)) / VITESSE_LUMIERE;
+    if (faisceau.temps >= duree) { faisceau.temps = Infinity; return false; }
+  }
 };
 const boucle = { id: null, actif: false, pause: false, ralenti: false, dernier: 0 };
-function demarrerBoucle() {
+function demarrerBoucle(garderReglages) {
   arreterBoucle();
   if (!ANIMATIONS[expCourante]) return;
-  boucle.actif = true; boucle.pause = false; boucle.ralenti = false;
+  boucle.actif = true;
+  if (!garderReglages) { boucle.pause = false; boucle.ralenti = false; }
   relancerBoucle();
 }
 function relancerBoucle() {
@@ -1401,8 +1410,9 @@ function imageSuivante(maintenant) {
   boucle.dernier = maintenant;
   const anim = ANIMATIONS[expCourante];
   if (!anim || EXPERIENCES[expCourante].genere) { boucle.actif = false; return; }
-  anim(dt);
-  if ($('canvasSim').offsetParent) redessiner();   // onglet Expérience caché : on ne dessine pas
+  const continuer = anim(dt) !== false;
+  if ($('canvasSim').offsetParent || !continuer) redessiner();
+  if (!continuer) { boucle.actif = false; return; }   // onglet Expérience caché : on ne dessine pas
   relancerBoucle();
 }
 function arreterBoucle() {
@@ -1425,8 +1435,9 @@ function basculerRalenti() {
   const b = $('btnRalenti');
   if (b) b.setAttribute('aria-pressed', String(boucle.ralenti));
 }
+const BOUTONS_EN_PLUS = { refraction: '<button class="btn btn-secondaire" onclick="relancerFaisceau()">' + '<svg class="ico" aria-hidden="true"><use href="#i-recommencer"/></svg> Rallumer le laser</button>' };
 const boutonsAnimation = () => mouvementReduit() ? '' :
-  '<div class="actions-sim"><button class="btn btn-secondaire" id="btnPause" onclick="basculerPause()">' + ico('pause') + ' Pause</button>' +
+  '<div class="actions-sim">' + (BOUTONS_EN_PLUS[expCourante] || '') + '<button class="btn btn-secondaire" id="btnPause" onclick="basculerPause()">' + ico('pause') + ' Pause</button>' +
   '<button class="btn btn-contour btn-bascule" id="btnRalenti" aria-pressed="false" onclick="basculerRalenti()">' + ico('ralenti') + ' Ralenti</button></div>';
 
 // Points du contour rectangulaire du circuit, parcouru dans le sens des aiguilles d'une montre
@@ -1521,53 +1532,97 @@ function dessinerOhm(ctx, c) {
   afficher(`<span class="afficheur">I = ${fr(c.I, 1)} mA</span><span class="note">soit ${fr(c.I / 1000, 3)} A, lu sur l'ampèremètre</span>`);
 }
 
+// Laser : le front du faisceau avance à une vitesse proportionnelle à 1/n (la lumière ralentit dans un milieu plus réfringent)
+const faisceau = { temps: Infinity };          // temps écoulé depuis l'allumage du laser (s) ; Infinity = faisceau complet
+function relancerFaisceau() {
+  faisceau.temps = mouvementReduit() ? Infinity : 0;
+  boucle.pause = false;
+  const b = $('btnPause'); if (b) b.innerHTML = ico('pause') + ' Pause';
+  demarrerBoucle(true);
+  redessiner();
+}
+const VITESSE_LUMIERE = 160;                     // px/s dans le vide (n = 1)
+const LONGUEUR_RAYON = 118;                      // px : le laser reste dans le cadre même à 0°
+
 function dessinerRefraction(ctx, c) {
   const W = 600, H = 320, cx = W / 2, cy = H / 2;
   const [m1, m2] = valeurs.milieu.split('-');
   const couleurs = { air: '#FBFAF6', eau: '#D6ECFB', verre: '#DCEBEE' };
   ctx.fillStyle = couleurs[m1]; ctx.fillRect(0, 0, W, cy);
   ctx.fillStyle = couleurs[m2]; ctx.fillRect(0, cy, W, cy);
-  ctx.strokeStyle = '#9AA0AD'; ctx.lineWidth = 1.5;
+  // Cuve : paroi épaisse côté liquide ou verre
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(W, cy); ctx.stroke();
-  ctx.fillStyle = '#3D4452'; ctx.font = police(600, 19);
-  ctx.fillText(NOMS_MILIEUX[m1] + ' (n = ' + fr(c.n1, 2) + ')', 14, 28);
+  ctx.fillStyle = '#3D4452'; ctx.font = police(600, 17); ctx.textAlign = 'left';
+  ctx.fillText(NOMS_MILIEUX[m1] + ' (n = ' + fr(c.n1, 2) + ')', 14, 26);
   ctx.fillText(NOMS_MILIEUX[m2] + ' (n = ' + fr(c.n2, 2) + ')', 14, H - 14);
+  // Rapporteur gradué centré sur le point d'incidence
+  const R = 128;
+  ctx.strokeStyle = 'rgba(61, 68, 82, .35)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.stroke();
+  ctx.fillStyle = 'rgba(61, 68, 82, .55)'; ctx.font = police(500, 11); ctx.textAlign = 'center';
+  for (let d = 0; d < 360; d += 10) {
+    const a = d * Math.PI / 180, long = d % 30 === 0 ? 9 : 5;
+    ctx.beginPath(); ctx.moveTo(cx + R * Math.sin(a), cy - R * Math.cos(a)); ctx.lineTo(cx + (R - long) * Math.sin(a), cy - (R - long) * Math.cos(a)); ctx.stroke();
+    const angleLu = d <= 90 ? d : d <= 180 ? 180 - d : d <= 270 ? d - 180 : 360 - d;
+    if (d % 30 === 0 && d % 180 !== 0) ctx.fillText(angleLu + '°', cx + (R + 13) * Math.sin(a), cy - (R + 13) * Math.cos(a) + 4);
+  }
   // Normale
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath(); ctx.moveTo(cx, 10); ctx.lineTo(cx, H - 10); ctx.stroke(); ctx.setLineDash([]);
-  ctx.font = police(500, 16); ctx.fillText('normale', cx + 8, 28);
-  const L = 150, a1 = valeurs.i1 * Math.PI / 180;
-  // Rayon incident
-  ctx.strokeStyle = '#D62828'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(cx - L * Math.sin(a1), cy - L * Math.cos(a1)); ctx.lineTo(cx, cy); ctx.stroke();
-  // Rayon réfléchi (faible, ou total)
-  ctx.strokeStyle = c.totale ? '#D62828' : 'rgba(214, 40, 40, 0.25)';
-  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + L * Math.sin(a1), cy - L * Math.cos(a1)); ctx.stroke();
-  // Arc de l'angle i1
-  ctx.strokeStyle = ENCRE; ctx.lineWidth = 1.5; ctx.fillStyle = ENCRE; ctx.font = police(600, 17);
-  if (valeurs.i1 > 0) {
+  ctx.strokeStyle = '#9AA0AD'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+  ctx.beginPath(); ctx.moveTo(cx, 8); ctx.lineTo(cx, H - 8); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#3D4452'; ctx.font = police(500, 14); ctx.textAlign = 'left'; ctx.fillText('normale', cx + 8, H - 12);
+  const L = LONGUEUR_RAYON, a1 = valeurs.i1 * Math.PI / 180;
+  const depart = [cx - (L + 2) * Math.sin(a1), cy - (L + 2) * Math.cos(a1)];
+  // Avancée du faisceau : d'abord dans le milieu 1, puis réfracté (ou réfléchi) au-delà du point d'incidence
+  const t1 = L / (VITESSE_LUMIERE / c.n1);
+  const fait1 = Math.min(1, faisceau.temps / t1);
+  const apres = Math.max(0, faisceau.temps - t1);
+  const fait2 = Math.min(1, apres * VITESSE_LUMIERE / c.n2 / L);         // rayon réfracté (milieu 2)
+  const faitR = Math.min(1, apres * VITESSE_LUMIERE / c.n1 / L);         // rayon réfléchi (reste dans le milieu 1)
+  const rayon = (x1, y1, x2, y2, f, couleur, largeur) => {
+    if (f <= 0) return;
+    ctx.strokeStyle = couleur; ctx.lineWidth = largeur; ctx.lineCap = 'round';
+    ctx.shadowColor = couleur; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.lineCap = 'butt';
+  };
+  rayon(cx - L * Math.sin(a1), cy - L * Math.cos(a1), cx, cy, fait1, '#E11D1D', 4);
+  rayon(cx, cy, cx + L * Math.sin(a1), cy - L * Math.cos(a1), faitR, c.totale ? '#E11D1D' : 'rgba(225, 29, 29, .28)', c.totale ? 4 : 3);
+  if (!c.totale) {
+    const a2 = c.i2 * Math.PI / 180;
+    rayon(cx, cy, cx + L * Math.sin(a2), cy + L * Math.cos(a2), fait2, '#E11D1D', 4);
+  }
+  // Point d'impact
+  if (fait1 >= 1) { ctx.fillStyle = 'rgba(255, 120, 120, .9)'; ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 2 * Math.PI); ctx.fill(); }
+  // Source laser orientée le long du rayon incident
+  ctx.save(); ctx.translate(depart[0], depart[1]); ctx.rotate(Math.atan2(cy - depart[1], cx - depart[0]));
+  ctx.fillStyle = '#2A3040'; arrondi(ctx, -46, -10, 48, 20, 4); ctx.fill();
+  ctx.fillStyle = '#E11D1D'; ctx.fillRect(0, -3, 4, 6);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = police(700, 9); ctx.textAlign = 'center'; ctx.fillText('LASER', -22, 3.5);
+  ctx.restore();
+  // Angles, une fois le faisceau arrivé
+  ctx.strokeStyle = ENCRE; ctx.lineWidth = 1.5; ctx.fillStyle = ENCRE; ctx.font = police(600, 16); ctx.textAlign = 'left';
+  if (valeurs.i1 > 0 && fait1 >= 1) {
     ctx.beginPath(); ctx.arc(cx, cy, 42, -Math.PI / 2 - a1, -Math.PI / 2); ctx.stroke();
     const m = -Math.PI / 2 - a1 / 2;
-    ctx.fillText('i1', cx + 62 * Math.cos(m) - 8, cy + 62 * Math.sin(m) + 6);
+    ctx.fillText('i1', cx + 60 * Math.cos(m) - 8, cy + 60 * Math.sin(m) + 6);
   }
   let texte;
   if (!c.totale) {
     const a2 = c.i2 * Math.PI / 180;
-    ctx.strokeStyle = '#D62828'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + L * Math.sin(a2), cy + L * Math.cos(a2)); ctx.stroke();
-    if (c.i2 > 0) {
-      ctx.strokeStyle = ENCRE; ctx.lineWidth = 1.5;
+    if (c.i2 > 0 && fait2 >= 1) {
       ctx.beginPath(); ctx.arc(cx, cy, 42, Math.PI / 2 - a2, Math.PI / 2); ctx.stroke();
       const m = Math.PI / 2 - a2 / 2;
-      ctx.fillText('i2', cx + 62 * Math.cos(m) - 8, cy + 62 * Math.sin(m) + 6);
+      ctx.fillText('i2', cx + 60 * Math.cos(m) - 8, cy + 60 * Math.sin(m) + 6);
     }
     texte = `i1 = ${valeurs.i1}° · i2 = ${fr(c.i2, 1)}°`;
   } else {
-    ctx.fillStyle = '#B91C1C'; ctx.font = police(700, 20);
-    ctx.fillText('Réflexion totale !', cx + 20, cy + 60);
+    if (faitR >= 1) { ctx.fillStyle = '#B91C1C'; ctx.font = police(700, 19); ctx.fillText('Réflexion totale !', cx + 24, cy + 52); }
     texte = `i1 = ${valeurs.i1}° · réflexion totale`;
   }
-  $('afficheur').innerHTML = `<span class="afficheur">${texte}</span>`;
+  afficher(`<span class="afficheur">${texte}</span>`);
+  // Le faisceau est complet : l'animation peut s'arrêter
+  return fait1 >= 1 && (c.totale ? faitR >= 1 : fait2 >= 1 && faitR >= 1);
 }
 
 function dessinerCinetique(ctx, c) {
