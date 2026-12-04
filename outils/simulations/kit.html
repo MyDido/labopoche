@@ -1,0 +1,68 @@
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 4px 2px 8px; font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; background: #fff; color: #1B1F2A; }
+  canvas { display: block; width: 100%; height: auto; background: #FBFAF6; border: 1px solid #E2DED3; border-radius: 12px; touch-action: pan-y; }
+  .ecran { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0 4px; }
+  .lcd { font: 600 clamp(17px, 4.4vw, 21px) ui-monospace, Consolas, Menlo, monospace; font-variant-numeric: tabular-nums; background: #1B1F2A; color: #7CFFB2; padding: 8px 14px; border-radius: 10px; }
+  .note { font-size: 13px; color: #5B6272; }
+  .reglage { margin-top: 12px; }
+  .reglage-tete { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+  .reglage-tete output { color: #2563C9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  input[type=range] { width: 100%; height: 40px; margin: 0; accent-color: #1E2A5A; }
+  select { width: 100%; min-height: 44px; margin-top: 6px; font: inherit; padding: 8px 12px; border: 1px solid #E2DED3; border-radius: 12px; background: #fff; color: #1B1F2A; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .boutons button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 1px solid #E2DED3; background: #fff; color: #1B1F2A; font: 600 15px system-ui, sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .boutons button.principal { background: #1E2A5A; border-color: #1E2A5A; color: #fff; }
+  .boutons button[aria-pressed=true] { background: #E8EBF5; border-color: #1E2A5A; color: #1E2A5A; }
+  .boutons button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #2563C9; outline-offset: 2px; }
+</style>
+<script>
+/* Kit commun des simulations préparées de LaboPoche.
+   - envoyer() transmet l'état à LaboPoche (mesures, tableau, graphique).
+   - Animation : requestAnimationFrame, arrêt quand l'onglet est caché, Ralenti = vitesse divisée par 4.
+   - Si l'appareil demande moins de mouvement, l'état final s'affiche directement. */
+var LP = {
+  reduit: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches),
+  envoyer: function (valeurs, mesures) { parent.postMessage({ type: 'labopoche-etat', valeurs: valeurs, mesures: mesures }, '*'); },
+  fr: function (x, d) { return Number(x).toFixed(d).replace('.', ','); },
+  // Canvas net sur les écrans haute densité ; on dessine dans un repère fixe (largeur x hauteur)
+  canvas: function (id, largeur, hauteur) {
+    var cv = document.getElementById(id), r = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = largeur * r; cv.height = hauteur * r;
+    var ctx = cv.getContext('2d'); ctx.setTransform(r, 0, 0, r, 0, 0); return ctx;
+  },
+  arrondi: function (ctx, x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  },
+  // Boucle d'animation : pas(dt en secondes) renvoie false pour s'arrêter
+  boucle: function (pas, auChangement) {
+    var b = { enCours: false, ralenti: false, id: 0, dernier: 0 };
+    function image(t) {
+      b.id = 0;
+      if (!b.enCours) return;
+      var dt = Math.min(0.1, (t - b.dernier) / 1000) * (b.ralenti ? 0.25 : 1);
+      b.dernier = t;
+      if (pas(dt) === false) { b.enCours = false; if (auChangement) auChangement(); return; }
+      if (!document.hidden) b.id = requestAnimationFrame(image);
+    }
+    b.lancer = function () { if (b.enCours) return; b.enCours = true; b.dernier = performance.now(); b.id = requestAnimationFrame(image); if (auChangement) auChangement(); };
+    b.pause = function () { b.enCours = false; if (b.id) cancelAnimationFrame(b.id); b.id = 0; if (auChangement) auChangement(); };
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (b.id) cancelAnimationFrame(b.id); b.id = 0; }
+      else if (b.enCours && !b.id) { b.dernier = performance.now(); b.id = requestAnimationFrame(image); }
+    });
+    return b;
+  },
+  // Relie un curseur à son affichage ; renvoie une fonction qui lit sa valeur
+  curseur: function (id, format, surChangement) {
+    var c = document.getElementById(id), o = document.getElementById(id + '_val');
+    function maj() { o.textContent = format(parseFloat(c.value)); }
+    c.addEventListener('input', function () { maj(); surChangement(); });
+    maj();
+    return function () { return parseFloat(c.value); };
+  }
+};
+</script>
