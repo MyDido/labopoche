@@ -1,0 +1,121 @@
+<canvas id="sim" width="600" height="380" role="img" aria-label="Circuit en dérivation : les électrons se partagent au nœud entre deux branches, chacune avec sa lampe et son ampèremètre"></canvas>
+<div class="ecran"><span class="lcd" id="lcd"></span></div>
+<div class="boutons">
+  <button id="pause">Pause</button>
+  <button id="ralenti" aria-pressed="false">Ralenti</button>
+</div>
+<div class="reglage"><div class="reglage-tete"><label for="r1">Résistance R1</label><output id="r1_val"></output></div>
+  <input type="range" id="r1" min="10" max="100" value="20"></div>
+<div class="reglage"><div class="reglage-tete"><label for="r2">Résistance R2</label><output id="r2_val"></output></div>
+  <input type="range" id="r2" min="10" max="100" value="30"></div>
+<p class="note">Générateur : U = 12 V. Loi des nœuds : I = I1 + I2.</p>
+<script>
+// Calcul d'origine (inchangé) : I1 = U / R1, I2 = U / R2, Itotal = I1 + I2
+var U = 12;
+function calc(R1, R2) { var i1 = U / R1, i2 = U / R2; return { i1: i1, i2: i2, itot: i1 + i2 }; }
+
+var ctx = LP.canvas('sim', 600, 380);
+var lireR1 = LP.curseur('r1', function (v) { return v + ' Ω'; }, rendre);
+var lireR2 = LP.curseur('r2', function (v) { return v + ' Ω'; }, rendre);
+var VITESSE = 150;                           // px/s pour 1 A : vitesse des électrons proportionnelle à l'intensité
+var G = 70, NX = 300, X2 = 480, H = 64, B = 316;
+// Chemins parcourus par les électrons, dans leur sens réel : du pôle − (en bas du générateur) vers le nœud du bas,
+// puis dans les deux branches vers le nœud du haut, puis vers le pôle + (et à l'intérieur du générateur, de + vers −)
+var CHEMINS = {
+  principal: [[NX, H], [G, H], [G, B], [NX, B]],
+  branche1: [[NX, B], [NX, H]],
+  branche2: [[NX, B], [X2, B], [X2, H], [NX, H]]
+};
+var decalage = { principal: 0, branche1: 0, branche2: 0 };
+var b = LP.boucle(function (dt) {
+  var c = calc(lireR1(), lireR2());
+  decalage.principal += VITESSE * c.itot * dt;
+  decalage.branche1 += VITESSE * c.i1 * dt;
+  decalage.branche2 += VITESSE * c.i2 * dt;
+  rendre();
+}, majBoutons);
+
+function longueur(ch) { var l = 0; for (var i = 1; i < ch.length; i++) l += Math.hypot(ch[i][0] - ch[i - 1][0], ch[i][1] - ch[i - 1][1]); return l; }
+function point(ch, s) {
+  for (var i = 1; i < ch.length; i++) {
+    var l = Math.hypot(ch[i][0] - ch[i - 1][0], ch[i][1] - ch[i - 1][1]);
+    if (s <= l) return [ch[i - 1][0] + (ch[i][0] - ch[i - 1][0]) * s / l, ch[i - 1][1] + (ch[i][1] - ch[i - 1][1]) * s / l];
+    s -= l;
+  }
+  return ch[ch.length - 1];
+}
+function electrons(ch, d, sens) {
+  var L = longueur(ch), pas = 26;
+  ctx.fillStyle = '#2563C9';
+  for (var s0 = 0; s0 < L - 1; s0 += pas) {
+    var s = ((s0 + d) % L + L) % L;
+    var p = point(ch, sens > 0 ? s : L - s);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 3.3, 0, 2 * Math.PI); ctx.fill();
+  }
+}
+function appareil(x, y, w, h, lettre, texte) {
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, x, y, w, h, 8); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, x + 6, y + 6, w - 12, h - 24, 4); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 15px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(texte, x + w / 2, y + 6 + (h - 24) / 2 + 5);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '700 11px system-ui, sans-serif'; ctx.fillText(lettre, x + w / 2, y + h - 6);
+}
+function lampe(x, y, P, nom) {
+  var eclat = Math.min(1, P / 14.4);         // puissance P = U² / R, au plus 14,4 W ici
+  if (eclat > 0.03) {
+    var halo = ctx.createRadialGradient(x, y, 4, x, y, 26 + 34 * eclat);
+    halo.addColorStop(0, 'rgba(255, 214, 64, ' + (0.75 * eclat) + ')'); halo.addColorStop(1, 'rgba(255, 214, 64, 0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, 26 + 34 * eclat, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, ' + Math.round(225 + 30 * eclat) + ', ' + Math.round(150 - 100 * eclat) + ', ' + (0.3 + 0.7 * eclat) + ')';
+  ctx.beginPath(); ctx.arc(x, y, 17, 0, 2 * Math.PI); ctx.fill();
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = '#E8792B'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 7, y + 12); ctx.lineTo(x - 7, y - 2); ctx.lineTo(x - 3, y - 7); ctx.lineTo(x + 1, y - 2); ctx.lineTo(x + 4, y - 7); ctx.lineTo(x + 7, y - 2); ctx.lineTo(x + 7, y + 12); ctx.stroke();
+  ctx.fillStyle = '#3D4452'; ctx.font = '600 13px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText(nom, x + 26, y + 5);
+}
+
+function rendre() {
+  var R1 = lireR1(), R2 = lireR2(), c = calc(R1, R2);
+  ctx.clearRect(0, 0, 600, 380);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 380);
+  // Fils
+  ctx.strokeStyle = '#B87333'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(G, H); ctx.lineTo(X2, H); ctx.lineTo(X2, B); ctx.lineTo(G, B); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(NX, H); ctx.lineTo(NX, B); ctx.stroke();
+  // Électrons : ils montent dans les deux branches et se rejoignent au nœud du haut
+  electrons(CHEMINS.principal, decalage.principal, 1);
+  electrons(CHEMINS.branche1, decalage.branche1, 1);
+  electrons(CHEMINS.branche2, decalage.branche2, 1);
+  // Nœuds
+  ctx.fillStyle = '#1B1F2A';
+  [[NX, H], [NX, B]].forEach(function (p) { ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, 2 * Math.PI); ctx.fill(); });
+  ctx.font = '600 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('nœud', NX, B + 24); ctx.fillText('nœud', NX, H - 12);
+  // Générateur
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, G - 40, 140, 80, 100, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, G - 32, 168, 64, 28, 4); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 15px ui-monospace, Consolas, monospace'; ctx.fillText('12 V', G, 188);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '600 10px system-ui, sans-serif'; ctx.fillText('GÉNÉRATEUR', G, 214);
+  ctx.fillStyle = '#D62828'; ctx.beginPath(); ctx.arc(G, 148, 7, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(G, 232, 7, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '700 12px system-ui, sans-serif'; ctx.fillText('+', G, 152); ctx.fillText('−', G, 236);
+  // Lampes (résistances R1 et R2) et ampèremètres
+  lampe(NX, 210, U * U / R1, 'R1 = ' + R1 + ' Ω');
+  lampe(X2, 210, U * U / R2, 'R2 = ' + R2 + ' Ω');
+  appareil(140, 36, 96, 56, 'A (principal)', LP.fr(c.itot, 2) + ' A');
+  appareil(NX - 48, 98, 96, 56, 'A1', LP.fr(c.i1, 2) + ' A');
+  appareil(X2 - 48, 98, 96, 56, 'A2', LP.fr(c.i2, 2) + ' A');
+  ctx.fillStyle = '#2563C9'; ctx.beginPath(); ctx.arc(110, 352, 4, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = '#3D4452'; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('électrons : ils se partagent au nœud du bas, puis se rejoignent en haut', 120, 356);
+  document.getElementById('lcd').textContent = 'I = ' + LP.fr(c.itot, 2) + ' A · I1 = ' + LP.fr(c.i1, 2) + ' A · I2 = ' + LP.fr(c.i2, 2) + ' A';
+  var cle = R1 + ',' + R2;
+  if (rendre.dernier !== cle) { rendre.dernier = cle; LP.envoyer({ 'R1 (ohm)': R1, 'R2 (ohm)': R2 }, { 'Itotal (A)': Number(c.itot.toFixed(2)) }); }
+}
+
+function majBoutons() { document.getElementById('pause').textContent = b.enCours ? 'Pause' : 'Reprendre'; }
+document.getElementById('pause').onclick = function () { if (b.enCours) b.pause(); else b.lancer(); };
+document.getElementById('ralenti').onclick = function () { b.ralenti = !b.ralenti; this.setAttribute('aria-pressed', String(b.ralenti)); };
+if (LP.reduit) { document.getElementById('pause').disabled = true; document.getElementById('ralenti').disabled = true; }
+else b.lancer();
+rendre();
+</script>
