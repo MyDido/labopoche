@@ -1,0 +1,168 @@
+<canvas id="sim" width="600" height="440" role="img" aria-label="Un objet suspendu à un dynamomètre descend dans un bécher de liquide"></canvas>
+<div class="ecran"><span class="lcd" id="lcd"></span><span class="note" id="note"></span></div>
+<div class="boutons">
+  <button class="principal" id="lancer">Plonger l'objet</button>
+  <button id="pause" disabled>Pause</button>
+  <button id="recommencer">Recommencer</button>
+  <button id="ralenti" aria-pressed="false">Ralenti</button>
+</div>
+<div class="reglage"><div class="reglage-tete"><label for="rho">Masse volumique de l'objet</label><output id="rho_val"></output></div>
+  <input type="range" id="rho" min="200" max="9000" step="10" value="2700"></div>
+<div class="reglage"><div class="reglage-tete"><label for="vol">Volume de l'objet</label><output id="vol_val"></output></div>
+  <input type="range" id="vol" min="20" max="500" step="10" value="100"></div>
+<div class="reglage"><div class="reglage-tete"><label for="liq">Liquide</label></div>
+  <select id="liq"><option value="1000">Eau douce (1000 kg/m³)</option><option value="1025">Eau salée (1025 kg/m³)</option><option value="920">Huile (920 kg/m³)</option></select></div>
+<div class="reglage"><div class="reglage-tete"><label for="imm">Profondeur d'immersion</label><output id="imm_val"></output></div>
+  <input type="range" id="imm" min="0" max="100" step="1" value="0"></div>
+<script>
+var G = 9.81;   // N/kg
+// Physique : P = ρobjet × V × g ; A = ρliquide × Vimmergé × g ; poids apparent = P - A (jamais négatif).
+// Un objet moins dense que le liquide flotte : il ne s'enfonce que jusqu'à la fraction ρobjet / ρliquide.
+function calc(rhoObjet, volumeCm3, rhoLiquide, immersionVoulue) {
+  var V = volumeCm3 * 1e-6;
+  var flotte = rhoObjet < rhoLiquide;
+  var fraction = Math.min(immersionVoulue / 100, flotte ? rhoObjet / rhoLiquide : 1);
+  var P = rhoObjet * V * G;
+  var A = rhoLiquide * fraction * V * G;
+  return {
+    flotte: flotte, fraction: fraction,
+    immersion: Math.round(fraction * 1000) / 10,                 // %
+    vImmerge: Math.round(fraction * volumeCm3 * 10) / 10,        // cm³
+    P: Math.round(P * 1000) / 1000,
+    A: Math.round(A * 1000) / 1000,
+    apparent: Math.round(Math.max(0, P - A) * 1000) / 1000       // N
+  };
+}
+
+var ctx = LP.canvas('sim', 600, 440);
+var lireRho = LP.curseur('rho', function (v) { return v + ' kg/m³'; }, changement);
+var lireVol = LP.curseur('vol', function (v) { return v + ' cm³'; }, changement);
+var lireImm = LP.curseur('imm', function (v) { return v + ' %'; }, function () { viser(lireImm()); });
+var liq = document.getElementById('liq');
+liq.addEventListener('change', changement);
+var actuelle = 0, cible = 0, dernierEnvoi = '';                 // immersion demandée affichée (%) et visée
+var b = LP.boucle(function (dt) {
+  var pas = 30 * dt;                                            // 30 % par seconde
+  actuelle = Math.abs(cible - actuelle) <= pas ? cible : actuelle + Math.sign(cible - actuelle) * pas;
+  rendre();
+  if (actuelle === cible) return false;
+}, majBoutons);
+
+function etat() { return calc(lireRho(), lireVol(), parseFloat(liq.value), actuelle); }
+function viser(v) {
+  cible = v;
+  if (LP.reduit) { actuelle = cible; rendre(); return; }
+  if (actuelle !== cible) b.lancer();
+}
+function changement() { rendre(); }
+
+function rendre() {
+  var e = etat();
+  dessiner(e);
+  document.getElementById('lcd').textContent = 'Dynamomètre : ' + LP.fr(e.apparent, 3) + ' N · A = ' + LP.fr(e.A, 3) + ' N';
+  document.getElementById('note').textContent = e.flotte && e.fraction < actuelle / 100 - 1e-9
+    ? 'L\'objet flotte : il ne s\'enfonce qu\'à ' + LP.fr(e.immersion, 1) + ' %.'
+    : 'Poids P = ' + LP.fr(e.P, 3) + ' N · volume immergé ' + LP.fr(e.vImmerge, 1) + ' cm³';
+  var cle = [lireRho(), lireVol(), liq.value, e.immersion].join();
+  if (cle !== dernierEnvoi) {
+    dernierEnvoi = cle;
+    LP.envoyer({ 'Masse volumique objet (kg/m³)': lireRho(), 'Volume objet (cm³)': lireVol(), 'Liquide (kg/m³)': parseFloat(liq.value), 'Immersion (%)': e.immersion },
+      { 'V immergé (cm³)': e.vImmerge, 'Poussée A (N)': e.A, 'Poids apparent (N)': e.apparent, 'Poids P (N)': e.P });
+  }
+}
+
+// Graduation du dynamomètre : 1, 2, 5, 10, 20 ou 50 N
+function calibre(P) { var c = [1, 2, 5, 10, 20, 50]; for (var i = 0; i < c.length; i++) if (P <= c[i]) return c[i]; return 50; }
+
+function dessiner(e) {
+  var rhoL = parseFloat(liq.value), volume = lireVol(), rho = lireRho();
+  ctx.clearRect(0, 0, 600, 440);
+  ctx.fillStyle = '#FBFAF6'; ctx.fillRect(0, 0, 600, 440);
+  // Bécher et liquide : le niveau monte avec le volume immergé
+  var BX = 200, BW = 200, BBAS = 424, YS0 = 300;              // bécher, niveau sans objet
+  var largeurObjet = 64, hauteurObjet = 24 + volume / 500 * 86;
+  var montee = largeurObjet * e.fraction * hauteurObjet / (BW - 8);
+  var ys = YS0 - montee;
+  var couleurs = { '1000': 'rgba(120, 180, 235, .45)', '1025': 'rgba(90, 170, 190, .5)', '920': 'rgba(232, 196, 80, .55)' };
+  ctx.fillStyle = couleurs[liq.value]; ctx.fillRect(BX + 4, ys, BW - 8, BBAS - ys - 4);
+  ctx.strokeStyle = 'rgba(37, 99, 201, .6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(BX + 4, ys); ctx.lineTo(BX + BW - 4, ys); ctx.stroke();
+  // Objet (cylindre vu de face) : métal, plastique ou bois selon sa masse volumique
+  var bas = ys + e.fraction * hauteurObjet, haut = bas - hauteurObjet, xo = 300 - largeurObjet / 2;
+  var teinte = rho >= 2000 ? ['#C3C8D2', '#7D8596'] : rho >= 1000 ? ['#9CB8E8', '#4A6FB0'] : ['#D9B48A', '#9A6B3E'];
+  var grad = ctx.createLinearGradient(xo, 0, xo + largeurObjet, 0);
+  grad.addColorStop(0, teinte[1]); grad.addColorStop(0.45, teinte[0]); grad.addColorStop(1, teinte[1]);
+  ctx.fillStyle = grad; LP.arrondi(ctx, xo, haut, largeurObjet, hauteurObjet, 6); ctx.fill();
+  // Partie immergée vue à travers le liquide
+  if (e.fraction > 0) { ctx.fillStyle = couleurs[liq.value]; ctx.fillRect(xo, ys, largeurObjet, bas - ys); }
+  // Parois du bécher et graduations
+  ctx.strokeStyle = '#8A909C'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(BX - 6, 250); ctx.lineTo(BX, 256); ctx.lineTo(BX, BBAS); ctx.lineTo(BX + BW, BBAS); ctx.lineTo(BX + BW, 256); ctx.stroke();
+  ctx.lineWidth = 1.5; for (var g = 0; g < 6; g++) { var yg = BBAS - 20 - g * 28; ctx.beginPath(); ctx.moveTo(BX + BW - 22, yg); ctx.lineTo(BX + BW - 4, yg); ctx.stroke(); }
+  // Dynamomètre : le ressort s'allonge avec le poids apparent
+  var cal = calibre(e.P), allong = 12 + 96 * e.apparent / cal;
+  var crochet = haut - 18, corpsBas = crochet - 6 - allong + 20, corpsHaut = corpsBas - 150;
+  ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(300, haut); ctx.lineTo(300, crochet); ctx.stroke();
+  // Potence : tige, et bras qui descend avec le dynamomètre
+  ctx.fillStyle = '#5B6272'; LP.arrondi(ctx, 30, 424, 140, 12, 4); ctx.fill();
+  ctx.fillStyle = '#9AA0AD'; ctx.fillRect(84, 14, 10, 412);
+  ctx.fillRect(84, corpsHaut - 22, 220, 8); ctx.fillStyle = '#2A3040'; ctx.fillRect(78, corpsHaut - 28, 22, 20);
+  ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(300, corpsHaut - 14); ctx.lineTo(300, corpsHaut); ctx.stroke();
+  // Tube transparent gradué
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; LP.arrondi(ctx, 282, corpsHaut, 36, 150, 8); ctx.fill();
+  ctx.strokeStyle = '#5B6272'; ctx.lineWidth = 2; ctx.stroke();
+  // Ressort
+  var hautRessort = corpsHaut + 8, basRessort = corpsHaut + 8 + allong;
+  ctx.strokeStyle = '#7D8596'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(300, hautRessort);
+  for (var s = 0; s <= 24; s++) ctx.lineTo(300 + (s % 2 ? 9 : -9), hautRessort + s / 24 * allong);
+  ctx.stroke();
+  // Graduations (0 en haut) et index rouge
+  ctx.fillStyle = '#1B1F2A'; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'right';
+  var nb = cal === 2 || cal === 20 ? 4 : 5;            // graduations rondes : 0,2 / 0,5 / 1 / 2 / 5 / 10 N
+  for (var k = 0; k <= nb; k++) {
+    var yk = hautRessort + 12 + k / nb * 96;
+    ctx.fillRect(282, yk - 0.6, 8, 1.2);
+    ctx.fillText(LP.fr(cal * k / nb, cal < 5 ? 1 : 0), 276, yk + 4);
+  }
+  ctx.fillStyle = '#D62828'; ctx.fillRect(288, basRessort - 1.5, 24, 3);
+  ctx.strokeStyle = '#3D4452'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(300, basRessort); ctx.lineTo(300, crochet - 6);
+  ctx.arc(300, crochet - 2, 4, -Math.PI / 2, Math.PI); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.font = '600 11px system-ui, sans-serif'; ctx.fillStyle = '#5B6272'; ctx.fillText('N', 322, corpsHaut + 14);
+  // Écran du dynamomètre
+  ctx.fillStyle = '#2A3040'; LP.arrondi(ctx, 430, 30, 150, 74, 10); ctx.fill();
+  ctx.fillStyle = '#C9E7C3'; LP.arrondi(ctx, 440, 40, 130, 38, 6); ctx.fill();
+  ctx.fillStyle = '#1B2A1B'; ctx.font = 'bold 21px ui-monospace, Consolas, monospace'; ctx.textAlign = 'center';
+  ctx.fillText(LP.fr(e.apparent, 3) + ' N', 505, 66);
+  ctx.fillStyle = '#E2E6EE'; ctx.font = '600 11px system-ui, sans-serif'; ctx.fillText('DYNAMOMÈTRE', 505, 95);
+  // Forces appliquées à l'objet : poids P vers le bas, poussée A vers le haut (même échelle)
+  var echelle = 150 / cal, centre = (haut + bas) / 2;
+  fleche(292, centre, 292, centre + Math.max(6, e.P * echelle), '#1B1F2A');
+  if (e.A > 0) fleche(308, centre, 308, centre - Math.max(6, e.A * echelle), '#E8792B');
+  ctx.textAlign = 'left'; ctx.font = '600 14px system-ui, sans-serif';
+  ctx.fillStyle = '#1B1F2A'; ctx.fillText('P = ' + LP.fr(e.P, 3) + ' N', 420, 150);
+  ctx.fillStyle = '#B35F0A'; ctx.fillText('A = ' + LP.fr(e.A, 3) + ' N', 420, 172);
+  ctx.fillStyle = '#5B6272'; ctx.font = '12px system-ui, sans-serif'; ctx.fillText('g = 9,81 N/kg', 420, 128);
+  ctx.fillText("Flèches : forces sur l'objet", 420, 194);
+}
+function fleche(x1, y1, x2, y2, couleur) {
+  if (Math.abs(y2 - y1) < 2) return;
+  var sens = y2 > y1 ? 1 : -1;
+  ctx.strokeStyle = couleur; ctx.fillStyle = couleur; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2 - sens * 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 6, y2 - sens * 10); ctx.lineTo(x2 + 6, y2 - sens * 10); ctx.closePath(); ctx.fill();
+}
+
+function majBoutons() {
+  var p = document.getElementById('pause');
+  p.disabled = actuelle === cible;
+  p.textContent = b.enCours || actuelle === cible ? 'Pause' : 'Reprendre';
+}
+document.getElementById('lancer').onclick = function () {
+  var c = document.getElementById('imm'); c.value = 100; c.dispatchEvent(new Event('input'));
+};
+document.getElementById('pause').onclick = function () { if (b.enCours) b.pause(); else if (actuelle !== cible) b.lancer(); };
+document.getElementById('recommencer').onclick = function () {
+  b.pause(); actuelle = 0; var c = document.getElementById('imm'); c.value = 0; document.getElementById('imm_val').textContent = '0 %'; cible = 0; rendre(); majBoutons();
+};
+document.getElementById('ralenti').onclick = function () { b.ralenti = !b.ralenti; this.setAttribute('aria-pressed', String(b.ralenti)); };
+rendre(); majBoutons();
+</script>

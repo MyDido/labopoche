@@ -1,0 +1,22 @@
+{
+ "titre": "Poussée d'Archimède",
+ "objectif": "Mesurer la poussée qu'un liquide exerce sur un objet immergé, et découvrir de quoi elle dépend.",
+ "explication": [
+  "L'objet est suspendu à un dynamomètre. Hors du liquide, le dynamomètre indique son poids P.",
+  "Quand on plonge l'objet dans un liquide, le liquide le pousse vers le haut : c'est la poussée d'Archimède A. Le dynamomètre indique alors un poids apparent plus petit, égal à P - A.",
+  "La poussée est égale au poids du liquide déplacé : elle augmente avec le volume immergé et avec la masse volumique du liquide.",
+  "Si l'objet est moins dense que le liquide, il flotte : il ne s'enfonce que d'une partie de son volume, et le dynamomètre indique 0."
+ ],
+ "formule": "P = ρ(objet) × V × g ; A = ρ(liquide) × V(immergé) × g ; poids apparent = P - A    (g = 9,81 N/kg ; 1 cm³ = 0,000001 m³)",
+ "question_prediction": "Quand on plonge l'objet dans l'eau, l'indication du dynamomètre augmente, diminue ou reste la même ?",
+ "colonnes": [
+  "Immersion (%)",
+  "V immergé (cm³)",
+  "Poussée A (N)",
+  "Poids apparent (N)"
+ ],
+ "graphe": {
+  "x": "V immergé (cm³)",
+  "y": "Poussée A (N)"
+ }
+}

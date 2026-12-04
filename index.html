@@ -672,6 +672,7 @@
   <symbol id="i-flacon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.6 10a1.4 1.4 0 0 0 1.2 2h12.8a1.4 1.4 0 0 0 1.2-2L14 9V3"/><path d="M7 15h10"/></symbol>
   <symbol id="i-feuille" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.2-6.1C9.6 14.4 12 13 13 12"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></symbol>
+  <symbol id="i-archimede" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5"/><rect x="9" y="7" width="6" height="6" rx="1"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M4 15h16"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></symbol>
   <symbol id="i-ralenti" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l-2 2"/><path d="M10 2h4"/></symbol>
   <symbol id="i-bouclier" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
@@ -770,7 +771,7 @@
     <div class="page-tete">
       <p class="surtitre-section">Expériences</p>
       <h1 id="titreExperiences" tabindex="-1">Choisis ton expérience</h1>
-      <p class="page-intro">Huit expériences prêtes à manipuler. Les expériences vérifiées ont été relues et testées par l'équipe. Les expériences préparées sont des modèles pédagogiques, à vérifier avec ton professeur.</p>
+      <p class="page-intro">Neuf expériences prêtes à manipuler. Les expériences vérifiées ont été relues et testées par l'équipe. Les expériences préparées sont des modèles pédagogiques, à vérifier avec ton professeur.</p>
     </div>
     <div class="filtres" role="group" aria-label="Filtrer par matière">
       <button class="filtre" data-matiere="" aria-pressed="true" onclick="filtrerCatalogue('')">Toutes</button>
@@ -846,7 +847,7 @@
     </div>
       <div class="apropos-grille">
         <div class="carte"><h3>Le problème</h3><p>Dans de nombreux lycées togolais, les laboratoires de sciences sont absents ou manquent de matériel. Beaucoup d'élèves apprennent les sciences sans pouvoir faire les expériences de leur programme.</p></div>
-        <div class="carte"><h3>Notre solution</h3><p>LaboPoche transforme un simple téléphone en laboratoire : l'élève prédit, manipule une simulation et mesure, pendant qu'un professeur IA le guide sans lui donner la réponse. Trois expériences sont vérifiées par l'équipe et cinq autres sont préparées ; pour tout autre sujet, l'IA crée une simulation sur mesure, à vérifier avec son professeur.</p></div>
+        <div class="carte"><h3>Notre solution</h3><p>LaboPoche transforme un simple téléphone en laboratoire : l'élève prédit, manipule une simulation et mesure, pendant qu'un professeur IA le guide sans lui donner la réponse. Trois expériences sont vérifiées par l'équipe et six autres sont préparées ; pour tout autre sujet, l'IA crée une simulation sur mesure, à vérifier avec son professeur.</p></div>
         <div class="carte"><h3>Sources</h3><ul class="sources">
           <li><a href="https://www.ajol.info/index.php/echanges/article/view/255476/241384" target="_blank" rel="noopener">Université de Lomé, revue Échanges (2023)</a></li>
           <li><a href="https://www.undp.org/fr/node/381456" target="_blank" rel="noopener">PNUD Togo (2023)</a></li>
@@ -2201,8 +2202,11 @@ async function genererExperience(sujet, options) {
   } finally { clearInterval(minuteur); }
 }
 
-const PREPAREES = ['chute-libre', 'pendule-simple', 'photosynthese', 'dosage-acide-base', 'circuits-en-derivation'];
+const PREPAREES = ['chute-libre', 'pendule-simple', 'photosynthese', 'dosage-acide-base', 'circuits-en-derivation', 'poussee-archimede'];
+// Autres façons d'écrire le sujet d'une simulation préparée
+const ALIAS_PREPAREES = { 'poussee-d-archimede': 'poussee-archimede', 'la-poussee-d-archimede': 'poussee-archimede', 'archimede': 'poussee-archimede', 'poussee-darchimede': 'poussee-archimede' };
 async function chargerSimulationPreparee(nom) {
+  nom = ALIAS_PREPAREES[nom] || nom;
   if (!PREPAREES.includes(nom)) return null;
   try {
     const r = await fetch('/simulations/' + encodeURIComponent(nom) + '.json', { signal: AbortSignal.timeout(4000) });
@@ -2308,13 +2312,14 @@ const PAGES = {
   '/a-propos': { ecran: 'pageApropos', titre: 'À propos · LaboPoche' },
   '/confidentialite': { ecran: 'pageConfidentialite', titre: 'Confidentialité · LaboPoche' }
 };
-// Les 8 expériences du catalogue. « sujet » : nom de la simulation préparée (et de sa clé de cache)
+// Les 9 expériences du catalogue. « sujet » : nom de la simulation préparée (et de sa clé de cache)
 const CATALOGUE = [
   { id: 'ohm', titre: "Loi d'Ohm", matiere: 'Physique', icone: 'eclair', phrase: 'Tension, intensité et résistance dans un circuit.' },
   { id: 'circuits-en-derivation', titre: 'Circuits en dérivation', matiere: 'Physique', icone: 'circuit', sujet: 'Circuits en dérivation', phrase: "Comment le courant se partage entre les branches d'un circuit." },
   { id: 'refraction', titre: 'Réfraction de la lumière', matiere: 'Physique', icone: 'rayon', phrase: 'Un rayon qui change de direction entre deux milieux.' },
   { id: 'chute-libre', titre: 'Chute libre', matiere: 'Physique', icone: 'chute', sujet: 'Chute libre', phrase: "L'effet de la hauteur et de la gravité sur le temps de chute." },
   { id: 'pendule-simple', titre: 'Pendule simple', matiere: 'Physique', icone: 'pendule', sujet: 'Pendule simple', phrase: "L'effet de la longueur du fil sur la période d'oscillation." },
+  { id: 'poussee-archimede', titre: "Poussée d'Archimède", matiere: 'Physique', icone: 'archimede', sujet: 'Poussée Archimède', phrase: "La force qu'un liquide exerce sur un objet qu'on y plonge." },
   { id: 'cinetique', titre: 'Cinétique chimique', matiere: 'Chimie', icone: 'chrono', phrase: "L'effet de la température sur la vitesse d'une réaction." },
   { id: 'dosage-acide-base', titre: 'Dosage acide-base', matiere: 'Chimie', icone: 'flacon', sujet: 'Dosage acide-base', phrase: "Trouver l'équivalence lors du dosage d'un acide par une base." },
   { id: 'photosynthese', titre: 'Photosynthèse', matiere: 'SVT', icone: 'feuille', sujet: 'Photosynthèse', phrase: "L'effet de la lumière sur l'oxygène produit par une plante." }
@@ -2328,7 +2333,8 @@ let sortieAutorisee = false;     // l'élève a confirmé qu'il quitte le labo m
 const cheminActuel = () => location.pathname.replace(/\/+$/, '') || '/';
 function cheminLabo(id) {
   if (id !== 'ia') return '/labo/' + id;
-  const nom = cleCache(EXPERIENCES.ia.sujet).slice(PREFIXE_CACHE.length);
+  let nom = cleCache(EXPERIENCES.ia.sujet).slice(PREFIXE_CACHE.length);
+  nom = ALIAS_PREPAREES[nom] || nom;
   return ficheCatalogue(nom) ? '/labo/' + nom : '/labo/genere';
 }
 

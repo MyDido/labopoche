@@ -12,6 +12,8 @@ for (const fichier of fs.readdirSync(ici).filter(f => f.endsWith('.html') && f !
   const metaFichier = path.join(ici, id + '.meta.json');
   const def = JSON.parse(fs.readFileSync(fs.existsSync(metaFichier) ? metaFichier : cible, 'utf8'));
   def.html = kit + fs.readFileSync(path.join(ici, fichier), 'utf8');
+  // Une erreur de syntaxe ferait échouer la simulation : on refuse de l'écrire
+  def.html.split('<script>').slice(1).forEach(s => { try { new Function(s.split('</script>')[0]); } catch (e) { throw new Error(id + ' : ' + e.message); } });
   fs.writeFileSync(cible, JSON.stringify(def, null, 1) + '\n');
   console.log(id + ' : ' + def.html.length + ' caractères');
 }
